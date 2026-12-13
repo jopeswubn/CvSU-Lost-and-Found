@@ -49,10 +49,10 @@ CREATE TABLE `items` (
   `identifying_marks` text DEFAULT NULL,
   `date_time` datetime DEFAULT NULL,
   `photo_path` varchar(255) DEFAULT NULL,
-  `status_` enum('open','claim_pending','claimed','returned','unclaimed') DEFAULT NULL,
+  `status_` enum('open','claim_pending','claimed','returned','unclaimed') NOT NULL DEFAULT 'open',
   `storage_status` varchar(255) DEFAULT NULL,
   `contact_preference` varchar(255) DEFAULT NULL,
-  `created_at` datetime DEFAULT NULL
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -119,10 +119,43 @@ ALTER TABLE `users`
 --
 
 --
+-- AUTO_INCREMENT for table `categories`
+--
+ALTER TABLE `categories`
+  MODIFY `category_id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `items`
+--
+ALTER TABLE `items`
+  MODIFY `item_id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `locations`
+--
+ALTER TABLE `locations`
+  MODIFY `location_id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
   MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- Sample data for dropdowns (Part 3: Reporting)
+--
+INSERT INTO `categories` (`category_name`) VALUES
+('Electronics'), ('Wallets & Cards'), ('Keys'),
+('Clothing'), ('Books & Stationery'), ('Water Bottles & Umbrellas'),
+('Jewelry & Accessories'), ('IDs & Documents'), ('Others');
+
+INSERT INTO `locations` (`location_name`, `zone`) VALUES
+('University Plaza', 'Campus Grounds'),
+('Softball Field', 'Sports'),
+('U-Mall', 'Common Areas'),
+('Main Library', 'Academic'),
+('CEIT Building', 'Academic');
 
 --
 -- Constraints for dumped tables

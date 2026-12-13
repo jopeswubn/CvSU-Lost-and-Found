@@ -1,0 +1,104 @@
+<?php
+require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/report_helpers.php';
+require_login();
+
+$user_id = (int)$_SESSION['user_id'];
+$id = (int)($_GET['id'] ?? $_POST['item_id'] ?? 0);
+
+// Ownership is part of the query: someone else's id simply returns no row.
+$stmt = $conn->prepare("SELECT * FROM items WHERE item_id = ? AND users = ?");
+$stmt->bind_param('ii', $id, $user_id);
+$stmt->execute();
+$item = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+
+if (!$item) {
+    rpt_flash('error', 'Item not found, or you do not have permission to edit it.');
+    redirect('index.php');
+}
+if (in_array($item['status_'], ['claimed', 'returned'], true)) {
+    rpt_flash('error', 'This item can no longer be edited because it has been claimed or returned.');
+    redirect('items/view.php?id=' . $id);
+}
+
+$type = $item['report_type'];
+$page_title = 'Edit ' . ($type === 'found' ? 'Found' : 'Lost') . ' Item';
+$lookups = rpt_lookups($conn);
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $old = rpt_collect();
+    $dt = null;
+    $errors = rpt_validate($conn, $type, $old, $dt);
+
+    $new_photo = null;
+    if (!$errors) {
+        $new_photo = rpt_photo_upload('photo', $errors);
+    }
+
+    if (!$errors) {
+        try {
+            $cat = (int)$old['category_id'];
+            $loc = (int)$old['location_id'];
+            $marks = ($old['identifying_marks'] !== '') ? $old['identifying_marks'] : null;
+
+            if ($type === 'found') {
+                $storage = $old['storage_status'];
+                $photo = $new_photo ?? $item['photo_path'];
+                $contact = null;
+            } else {
+                $storage = null;
+                $photo = $new_photo ?? $item['photo_path'];
+                $contact = ($old['contact_preference'] !== '') ? $old['contact_preference'] : null;
+            }
+
+            $stmt = $conn->prepare(
+                "UPDATE items
+                    SET categories = ?, locations = ?, item_name = ?, description = ?,
+                        identifying_marks = ?, date_time = ?, storage_status = ?,
+                        photo_path = ?, contact_preference = ?
+                  WHERE item_id = ? AND users = ?"
+            );
+            $stmt->bind_param('iisssssssii', $cat, $loc, $old['item_name'], $old['description'],
+                              $marks, $dt, $storage, $photo, $contact, $id, $user_id);
+            $stmt->execute();
+            $stmt->close();
+
+            if ($new_photo !== null) {
+                rpt_delete_photo($item['photo_path']);   // remove the replaced file
+            }
+
+            rpt_log('item_edited', "Item #$id edited");
+            rpt_flash('success', 'Your report was updated.');
+            redirect('items/view.php?id=' . $id);        // PRG
+        } catch (mysqli_sql_exception $ex) {
+            rpt_delete_photo($new_photo);
+            $errors['general'] = 'Could not update the report. Please try again.';
+        }
+    }
+} else {
+    $old = [
+        'item_name'          => $item['item_name'] ?? '',
+        'category_id'        => (string)$item['categories'],
+        'location_id'        => (string)$item['locations'],
+        'date_time'          => $item['date_time'] ? date('Y-m-d\TH:i', strtotime($item['date_time'])) : '',
+        'description'        => $item['description'] ?? '',
+        'identifying_marks'  => $item['identifying_marks'] ?? '',
+        'storage_status'     => $item['storage_status'] ?? '',
+        'contact_preference' => $item['contact_preference'] ?? '',
+    ];
+}
+
+include __DIR__ . '/../includes/header.php';
+$form_action = BASE_URL . '/items/edit.php?id=' . $id;
+$submit_label = 'Save Changes';
+$cancel_url = BASE_URL . '/items/view.php?id=' . $id;
+$existing_photo = $item['photo_path'];
+$item_id = $id;
+?>
+<section class="form-card">
+  <h1><?= e($page_title) ?></h1>
+  <?php include __DIR__ . '/../includes/item_form.php'; ?>
+</section>
+<?php include __DIR__ . '/../includes/footer.php'; ?>
