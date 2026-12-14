@@ -1,7 +1,6 @@
 <?php
 // items/search.php : search, filter, sort and paginate items (self-contained)
-// Written for PDO: config/db.php must define $pdo.
-// Column names follow database/lostfound.sql (item_name, report_type, status_, ...).
+// Written for PDO: config/db.php defines $pdo as a compatibility connection.
 
 require_once __DIR__ . '/../includes/auth_check.php';
 require_once __DIR__ . '/../config/db.php';
@@ -71,15 +70,15 @@ function searchWhere(array $f): array {
     }
 
     if ($f['type'] !== '')  { $where[] = 'i.report_type = ?';  $params[] = $f['type']; }
-    if ($f['category'] > 0) { $where[] = 'i.`categories` = ?'; $params[] = $f['category']; }
-    if ($f['location'] > 0) { $where[] = 'i.`locations` = ?';  $params[] = $f['location']; }
+    if ($f['category'] > 0) { $where[] = 'i.category_id = ?'; $params[] = $f['category']; }
+    if ($f['location'] > 0) { $where[] = 'i.location_id = ?';  $params[] = $f['location']; }
 
     if ($f['status'] !== '') {
-        $where[]  = 'i.status_ = ?';
+        $where[]  = 'i.status = ?';
         $params[] = $f['status'];
     } else {
         // Default view hides finished cases. Delete this line to show everything.
-        $where[] = "(i.status_ IS NULL OR i.status_ <> 'returned')";
+        $where[] = "i.status <> 'returned'";
     }
 
     // Date range on date_time. "to" includes the whole last day.
@@ -109,11 +108,11 @@ function searchRun(PDO $pdo, array $f, int $page = 1, int $perPage = SEARCH_PER_
     $offset = ($page - 1) * $perPage;      // ints only, safe in the SQL text
     $order  = SEARCH_SORTS[$f['sort']];    // whitelisted, never user text
 
-    $sql = "SELECT i.item_id, i.item_name, i.report_type, i.status_, i.date_time, i.photo_path,
+    $sql = "SELECT i.item_id, i.item_name, i.report_type, i.status, i.date_time, i.photo_path,
                    c.category_name, l.location_name
               FROM items i
-         LEFT JOIN categories c ON c.category_id = i.`categories`
-         LEFT JOIN locations  l ON l.location_id = i.`locations`
+         LEFT JOIN categories c ON c.category_id = i.category_id
+         LEFT JOIN locations  l ON l.location_id = i.location_id
             $whereSql
           ORDER BY $order
              LIMIT $perPage OFFSET $offset";
@@ -127,12 +126,12 @@ function searchRun(PDO $pdo, array $f, int $page = 1, int $perPage = SEARCH_PER_
 function searchRenderCard(array $it): void {
     // Built-in grey placeholder so no extra image file is needed
     $placeholder = 'data:image/svg+xml,' . rawurlencode(
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#e5e7eb"/>'
-      . '<text x="200" y="160" font-family="sans-serif" font-size="28" fill="#9ca3af" text-anchor="middle">No photo</text></svg>'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#ffffff"/>'
+      . '<text x="200" y="160" font-family="sans-serif" font-size="28" fill="#176b3a" text-anchor="middle">No photo</text></svg>'
     );
     $photo  = !empty($it['photo_path']) ? '../uploads/' . ltrim($it['photo_path'], '/') : $placeholder;
     $type   = ($it['report_type'] ?? '') === 'found' ? 'found' : 'lost';
-    $status = $it['status_'] ?? '';
+    $status = $it['status'] ?? '';
     $date   = !empty($it['date_time']) ? date('M j, Y', strtotime($it['date_time'])) : '';
     $meta   = array_filter([$it['category_name'] ?? '', $it['location_name'] ?? '']);
     ?>
@@ -195,27 +194,6 @@ $lastShown  = min($result['total'], $result['page'] * SEARCH_PER_PAGE);
 $pageTitle = 'Browse Items';
 require __DIR__ . '/../includes/header.php';
 ?>
-<!-- Temporary styles. When Role 1's style.css is ready, give them these classes and delete this block. -->
-<style>
-  .search-form { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; align-items: center; }
-  .search-form input[type="search"] { flex: 1 1 240px; }
-  .result-count { color: #555; margin: .5rem 0 1rem; }
-  .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
-  .item-card { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; background: #fff; }
-  .item-card-link { color: inherit; text-decoration: none; display: block; }
-  .item-card img { width: 100%; height: 160px; object-fit: cover; display: block; background: #eee; }
-  .item-card-body { padding: .75rem; }
-  .item-card h3 { margin: .4rem 0; font-size: 1rem; overflow-wrap: anywhere; }
-  .item-card .meta { margin: .15rem 0; font-size: .85rem; color: #666; }
-  .badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .75rem; background: #eee; }
-  .badge-lost  { background: #fee2e2; color: #991b1b; }
-  .badge-found { background: #dcfce7; color: #166534; }
-  .empty-state { text-align: center; padding: 2rem 1rem; color: #555; }
-  .pagination { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; margin: 1.5rem 0; }
-  .pagination a, .pagination .current { padding: .35rem .7rem; border: 1px solid #ddd; border-radius: 6px; text-decoration: none; }
-  .pagination .current { background: #166534; color: #fff; border-color: #166534; }
-</style>
-
 <h1>Browse Lost &amp; Found Items</h1>
 
 <form method="get" action="search.php" class="search-form">

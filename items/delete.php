@@ -15,7 +15,7 @@ $return = $targets[$return_key] ?? 'index.php';          // whitelisted redirect
 $id = (int)($_POST['item_id'] ?? 0);
 $uid = (int)$_SESSION['user_id'];
 
-$stmt = $conn->prepare("SELECT users, photo_path, item_name FROM items WHERE item_id = ?");
+$stmt = $conn->prepare("SELECT user_id, photo_path, item_name FROM items WHERE item_id = ?");
 $stmt->bind_param('i', $id);
 $stmt->execute();
 $row = $stmt->get_result()->fetch_assoc();
@@ -25,7 +25,7 @@ if (!$row) {
     rpt_flash('error', 'That item no longer exists.');
     redirect($return);
 }
-if ((int)$row['users'] !== $uid && !is_admin()) {
+if ((int)$row['user_id'] !== $uid && !is_admin()) {
     rpt_flash('error', 'You are not allowed to delete this item.');
     redirect($return);
 }

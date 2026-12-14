@@ -7,9 +7,9 @@ $id = (int)($_GET['id'] ?? 0);
 $stmt = $conn->prepare(
     "SELECT i.*, c.category_name, l.location_name, l.zone, u.full_name
        FROM items i
-       LEFT JOIN categories c ON c.category_id = i.categories
-       LEFT JOIN locations  l ON l.location_id = i.locations
-       LEFT JOIN users      u ON u.user_id     = i.users
+       LEFT JOIN categories c ON c.category_id = i.category_id
+       LEFT JOIN locations  l ON l.location_id = i.location_id
+       LEFT JOIN users      u ON u.user_id     = i.user_id
       WHERE i.item_id = ?"
 );
 $stmt->bind_param('i', $id);
@@ -24,10 +24,10 @@ if (!$item) {
 
 $logged_in = is_logged_in();
 $uid = $logged_in ? (int)$_SESSION['user_id'] : 0;
-$is_owner = $logged_in && $uid === (int)$item['users'];
+$is_owner = $logged_in && $uid === (int)$item['user_id'];
 $is_admin_user = $logged_in && is_admin();
 $is_found = ($item['report_type'] === 'found');
-$status = $item['status_'] ?? 'open';
+$status = $item['status'] ?? 'open';
 
 $can_see_marks = !$is_found || $is_owner || $is_admin_user;   // found-item marks are the ownership secret
 $can_edit = $is_owner && !in_array($status, ['claimed', 'returned'], true);
@@ -101,12 +101,3 @@ include __DIR__ . '/../includes/header.php';
   </div>
 </section>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
-// ADD to items/view.php where the action buttons are printed
-$can_claim = is_logged_in()
-    && $item['report_type'] === 'found'
-    && in_array($item['status'], ['open', 'claim_pending'], true)
-    && (int)$item['user_id'] !== (int)$_SESSION['user_id'];
-?>
-<?php if ($can_claim): ?>
-    <a class="btn btn-success" href="<?= BASE_URL ?>/claims/submit_claim.php?item_id=<?= (int)$item['item_id'] ?>">Claim this item</a>
-<?php endif; ?>

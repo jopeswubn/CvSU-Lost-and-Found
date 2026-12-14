@@ -7,7 +7,7 @@ $user_id = (int)$_SESSION['user_id'];
 $id = (int)($_GET['id'] ?? $_POST['item_id'] ?? 0);
 
 // Ownership is part of the query: someone else's id simply returns no row.
-$stmt = $conn->prepare("SELECT * FROM items WHERE item_id = ? AND users = ?");
+$stmt = $conn->prepare("SELECT * FROM items WHERE item_id = ? AND user_id = ?");
 $stmt->bind_param('ii', $id, $user_id);
 $stmt->execute();
 $item = $stmt->get_result()->fetch_assoc();
@@ -17,7 +17,7 @@ if (!$item) {
     rpt_flash('error', 'Item not found, or you do not have permission to edit it.');
     redirect('index.php');
 }
-if (in_array($item['status_'], ['claimed', 'returned'], true)) {
+if (in_array($item['status'], ['claimed', 'returned'], true)) {
     rpt_flash('error', 'This item can no longer be edited because it has been claimed or returned.');
     redirect('items/view.php?id=' . $id);
 }
@@ -55,10 +55,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $stmt = $conn->prepare(
                 "UPDATE items
-                    SET categories = ?, locations = ?, item_name = ?, description = ?,
+                    SET category_id = ?, location_id = ?, item_name = ?, description = ?,
                         identifying_marks = ?, date_time = ?, storage_status = ?,
                         photo_path = ?, contact_preference = ?
-                  WHERE item_id = ? AND users = ?"
+                  WHERE item_id = ? AND user_id = ?"
             );
             $stmt->bind_param('iisssssssii', $cat, $loc, $old['item_name'], $old['description'],
                               $marks, $dt, $storage, $photo, $contact, $id, $user_id);
@@ -80,8 +80,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 } else {
     $old = [
         'item_name'          => $item['item_name'] ?? '',
-        'category_id'        => (string)$item['categories'],
-        'location_id'        => (string)$item['locations'],
+        'category_id'        => (string)$item['category_id'],
+        'location_id'        => (string)$item['location_id'],
         'date_time'          => $item['date_time'] ? date('Y-m-d\TH:i', strtotime($item['date_time'])) : '',
         'description'        => $item['description'] ?? '',
         'identifying_marks'  => $item['identifying_marks'] ?? '',

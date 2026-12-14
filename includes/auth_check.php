@@ -1,5 +1,5 @@
 <?php
-// ADD these two functions to includes/auth_check.php
+require_once __DIR__ . '/functions.php';
 
 /** Insert one in-app notification. Uses the caller's connection, so inside a transaction it is rolled back with it. */
 function add_notification(mysqli $conn, int $user_id, ?int $claim_id, string $message): void {
@@ -19,8 +19,16 @@ function notify_admins(mysqli $conn, ?int $claim_id, string $message, array $ski
         add_notification($conn, $aid, $claim_id, $message);
     }
 }
-// Include at the top of any protected page.
-// For admin-only pages set $requireAdmin = true; BEFORE including this file.
-require_once __DIR__ . '/functions.php';
-if (!is_logged_in()) { flash('Please log in first.', 'error'); redirect('auth/login.php'); }
-if (!empty($requireAdmin) && !is_admin()) { http_response_code(403); die('Access denied: admins only.'); }
+function require_login() {
+    if (!is_logged_in()) {
+        flash('Please log in first.', 'error');
+        redirect('auth/login.php');
+    }
+}
+function require_admin() {
+    require_login();
+    if (!is_admin()) {
+        http_response_code(403);
+        die('Access denied: admins only.');
+    }
+}

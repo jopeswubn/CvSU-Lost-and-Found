@@ -4,15 +4,20 @@ if (is_logged_in()) redirect('index.php');
 $error = ''; $email = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $email = strtolower(trim($_POST['email'] ?? '')); $pw = $_POST['password'] ?? '';
-    $s = $pdo->prepare('SELECT * FROM users WHERE email=?'); $s->execute([$email]);
-    $u = $s->fetch();
-    if (!$u || !password_verify($pw, $u['password'])) $error = 'Invalid email or password.';
-    elseif (!$u['is_active']) $error = 'This account has been deactivated.';
+    $email = strtolower(trim($_POST['email'] ?? ''));
+    $pw = $_POST['password'] ?? '';
+    $stmt = $conn->prepare('SELECT * FROM users WHERE email=?');
+    $stmt->bind_param('s', $email);
+    $stmt->execute();
+    $u = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$u || !password_verify($pw, $u['password_hash'])) $error = 'Invalid email or password.';
     else {
         session_regenerate_id(true);
-        $_SESSION['user_id'] = (int)$u['id']; $_SESSION['name'] = $u['name']; $_SESSION['role'] = $u['role'];
-        log_action($pdo, $u['id'], 'login', $email);
+        $_SESSION['user_id'] = (int)$u['user_id'];
+        $_SESSION['name'] = $u['full_name'];
+        $_SESSION['role'] = $u['role'];
+        log_action($conn, $u['user_id'], 'login', $email);
         redirect($u['role'] === 'admin' ? 'admin/dashboard.php' : 'index.php');
     }
 }

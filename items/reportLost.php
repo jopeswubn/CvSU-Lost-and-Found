@@ -28,8 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // storage_status is hard-coded NULL: found-only field is ignored. Photo is optional.
             $stmt = $conn->prepare(
-                "INSERT INTO items (users, categories, locations, report_type, item_name, description,
-                                    identifying_marks, date_time, photo_path, status_, storage_status,
+                "INSERT INTO items (user_id, category_id, location_id, report_type, item_name, description,
+                                    identifying_marks, date_time, photo_path, status, storage_status,
                                     contact_preference, created_at)
                  VALUES (?, ?, ?, 'lost', ?, ?, ?, ?, ?, 'open', NULL, ?, NOW())"
             );

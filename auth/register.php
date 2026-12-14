@@ -11,13 +11,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (strlen($pw) < 8) $errors[] = 'Password must be at least 8 characters.';
     if ($pw !== $pw2) $errors[] = 'Passwords do not match.';
     if (!$errors) {
-        $s = $pdo->prepare('SELECT id FROM users WHERE email=?'); $s->execute([$email]);
-        if ($s->fetch()) $errors[] = 'That email is already registered.';
+        $stmt = $conn->prepare('SELECT user_id FROM users WHERE email=?');
+        $stmt->bind_param('s', $email);
+        $stmt->execute();
+        $exists = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if ($exists) $errors[] = 'That email is already registered.';
     }
     if (!$errors) {
-        $pdo->prepare('INSERT INTO users (name,email,password) VALUES (?,?,?)')
-            ->execute([$name, $email, password_hash($pw, PASSWORD_DEFAULT)]);
-        log_action($pdo, $pdo->lastInsertId(), 'register', $email);
+        $hash = password_hash($pw, PASSWORD_DEFAULT);
+        $stmt = $conn->prepare('INSERT INTO users (full_name,email,password_hash,role,created_at) VALUES (?,?,?,\'user\',NOW())');
+        $stmt->bind_param('sss', $name, $email, $hash);
+        $stmt->execute();
+        $newId = $stmt->insert_id;
+        $stmt->close();
+        log_action($conn, $newId, 'register', $email);
         flash('Account created! You can log in now.');
         redirect('auth/login.php');
     }
