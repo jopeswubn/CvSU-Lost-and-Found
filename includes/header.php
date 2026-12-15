@@ -40,7 +40,6 @@ $is_browse_page = isset($filters, $categories, $locations);
       <a href="<?= $B ?>/claims/review.php">Claims to review</a>
       <?php if (is_admin()): ?>
         <a href="<?= $B ?>/admin/dashboard.php">Admin dashboard</a>
-        <a href="<?= $B ?>/admin/lookups.php">Categories &amp; locations</a>
       <?php endif; ?>
     <?php else: ?>
       <a href="<?= $B ?>/items/report_lost.php">Report an item</a>

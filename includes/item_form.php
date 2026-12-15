@@ -26,11 +26,17 @@ $customColor = $old['item_color_other'] ?? ($colorChoice === 'other' ? $savedCol
   <div class="form-row">
     <div class="form-group">
       <label for="category_id">Category</label>
-      <select id="category_id" name="category_id" data-searchable required>
+      <select id="category_id" name="category_id" data-searchable data-other-target="category-other-wrap" required>
         <option value="">-- Choose --</option>
         <?= select_options($lookups['categories'], 'category_id', 'category_name', $old['category_id'] ?? '') ?>
+        <option value="other" <?= ($old['category_id'] ?? '') === 'other' ? 'selected' : '' ?>>Other</option>
       </select>
       <?php if (isset($errors['category_id'])): ?><small class="field-error"><?= e($errors['category_id']) ?></small><?php endif; ?>
+      <div class="form-group item-other-field" id="category-other-wrap" hidden>
+        <label for="category_other">Add a shared category</label>
+        <input id="category_other" name="category_other" type="text" maxlength="50" placeholder="Type the specific category" value="<?= e($old['category_other'] ?? '') ?>">
+        <?php if (isset($errors['category_other'])): ?><small class="field-error"><?= e($errors['category_other']) ?></small><?php endif; ?>
+      </div>
     </div>
     <div class="form-group">
       <label for="location_id">Location</label>

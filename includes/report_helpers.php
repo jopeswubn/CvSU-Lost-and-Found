@@ -24,7 +24,7 @@ function rpt_lookups(mysqli $conn) {
 function rpt_collect() {
     $fields = ['item_name', 'category_id', 'location_id', 'date_time', 'description',
                'identifying_marks', 'storage_status', 'contact_preference',
-               'item_color', 'item_color_other', 'location_other',
+               'category_other', 'item_color', 'item_color_other', 'location_other',
                'storage_status_other', 'claim_verification'];
     $old = [];
     foreach ($fields as $field) $old[$field] = trim((string)($_POST[$field] ?? ''));
@@ -38,6 +38,33 @@ function rpt_color_value(array $old) {
     return ($old['item_color'] ?? '') === 'other'
         ? trim((string)($old['item_color_other'] ?? ''))
         : trim((string)($old['item_color'] ?? ''));
+}
+function rpt_resolve_category(mysqli $conn, string $categoryId, string $customCategory, array $categories) {
+    if ($categoryId !== 'other') {
+        if (!id_exists($categories, 'category_id', $categoryId)) {
+            throw new InvalidArgumentException('Choose a valid category.');
+        }
+        return (int)$categoryId;
+    }
+
+    $customCategory = trim($customCategory);
+    if ($customCategory === '' || mb_strlen($customCategory) > 50) {
+        throw new InvalidArgumentException('Enter a category of 1 to 50 characters.');
+    }
+
+    $stmt = $conn->prepare('SELECT category_id FROM categories WHERE category_name = ? LIMIT 1');
+    $stmt->bind_param('s', $customCategory);
+    $stmt->execute();
+    $existing = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if ($existing) return (int)$existing['category_id'];
+
+    $stmt = $conn->prepare('INSERT INTO categories (category_name) VALUES (?)');
+    $stmt->bind_param('s', $customCategory);
+    $stmt->execute();
+    $categoryId = (int)$stmt->insert_id;
+    $stmt->close();
+    return $categoryId;
 }
 function rpt_resolve_location(mysqli $conn, string $locationId, string $customLocation, array $locations) {
     if ($locationId !== 'other') {
@@ -72,7 +99,13 @@ function rpt_validate(mysqli $conn, $type, array $old, &$dateTime) {
         $errors['item_name'] = 'Item name must be between 2 and 100 characters.';
     }
     list($categories, $locations) = load_lookups($conn);
-    if (!id_exists($categories, 'category_id', $old['category_id'])) $errors['category_id'] = 'Please choose a category.';
+    if ($old['category_id'] === 'other') {
+        if (mb_strlen($old['category_other']) < 1 || mb_strlen($old['category_other']) > 50) {
+            $errors['category_other'] = 'Enter a category of 1 to 50 characters.';
+        }
+    } elseif (!id_exists($categories, 'category_id', $old['category_id'])) {
+        $errors['category_id'] = 'Please choose a category.';
+    }
     if ($old['location_id'] === 'other') {
         if (mb_strlen($old['location_other']) < 1 || mb_strlen($old['location_other']) > 100) {
             $errors['location_other'] = 'Enter a location of 1 to 100 characters.';

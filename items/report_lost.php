@@ -10,7 +10,7 @@ list($categories, $locations) = load_lookups($conn);
 $errors = [];
 $old = ['item_name' => '', 'category_id' => '', 'location_id' => '', 'date_time' => '',
         'description' => '', 'identifying_marks' => '', 'contact_preference' => '',
-        'item_color' => '', 'item_color_other' => '', 'location_other' => ''];
+        'category_other' => '', 'item_color' => '', 'item_color_other' => '', 'location_other' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach ($old as $field => $default) {
@@ -20,7 +20,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (mb_strlen($old['item_name']) < 2 || mb_strlen($old['item_name']) > 100) {
         $errors['item_name'] = 'Item name must be between 2 and 100 characters.';
     }
-    if (!id_exists($categories, 'category_id', $old['category_id'])) {
+    if ($old['category_id'] === 'other') {
+        if (mb_strlen($old['category_other']) < 1 || mb_strlen($old['category_other']) > 50) {
+            $errors['category_other'] = 'Enter a category of 1 to 50 characters.';
+        }
+    } elseif (!id_exists($categories, 'category_id', $old['category_id'])) {
         $errors['category_id'] = 'Please choose a category.';
     }
     if ($old['location_id'] === 'other') {
@@ -51,9 +55,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($errors)) {
         $user_id     = (int)$_SESSION['user_id'];
-        $category_id = (int)$old['category_id'];
         try {
             $conn->begin_transaction();
+            $category_id = rpt_resolve_category($conn, $old['category_id'], $old['category_other'], $categories);
             $location_id = rpt_resolve_location($conn, $old['location_id'], $old['location_other'], $locations);
             $stmt = $conn->prepare("INSERT INTO items
                 (user_id, category_id, location_id, report_type, item_name, item_color, description, identifying_marks,

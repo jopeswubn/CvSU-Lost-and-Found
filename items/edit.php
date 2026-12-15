@@ -39,8 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errors) {
         try {
-            $cat = (int)$old['category_id'];
             $conn->begin_transaction();
+            $cat = rpt_resolve_category($conn, $old['category_id'], $old['category_other'], $lookups['categories']);
             $loc = rpt_resolve_location($conn, $old['location_id'], $old['location_other'], $lookups['locations']);
             $marks = ($old['identifying_marks'] !== '') ? $old['identifying_marks'] : null;
             $color = rpt_color_value($old);
@@ -89,6 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $old = [
         'item_name'          => $item['item_name'] ?? '',
         'category_id'        => (string)$item['category_id'],
+        'category_other'     => '',
         'location_id'        => (string)$item['location_id'],
         'date_time'          => $item['date_time'] ? date('Y-m-d\TH:i', strtotime($item['date_time'])) : '',
         'description'        => $item['description'] ?? '',
