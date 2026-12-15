@@ -108,7 +108,7 @@ function searchRun(PDO $pdo, array $f, int $page = 1, int $perPage = SEARCH_PER_
     $offset = ($page - 1) * $perPage;      // ints only, safe in the SQL text
     $order  = SEARCH_SORTS[$f['sort']];    // whitelisted, never user text
 
-    $sql = "SELECT i.item_id, i.item_name, i.report_type, i.status, i.date_time, i.photo_path,
+    $sql = "SELECT i.item_id, i.item_name, i.item_color, i.report_type, i.status, i.date_time, i.photo_path,
                    c.category_name, l.location_name
               FROM items i
          LEFT JOIN categories c ON c.category_id = i.category_id
@@ -124,12 +124,7 @@ function searchRun(PDO $pdo, array $f, int $page = 1, int $perPage = SEARCH_PER_
 
 /** One item card. Assumes photo_path is a file name inside uploads/. */
 function searchRenderCard(array $it): void {
-    // Built-in grey placeholder so no extra image file is needed
-    $placeholder = 'data:image/svg+xml,' . rawurlencode(
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#ffffff"/>'
-      . '<text x="200" y="160" font-family="sans-serif" font-size="28" fill="#176b3a" text-anchor="middle">No photo</text></svg>'
-    );
-    $photo  = !empty($it['photo_path']) ? '../uploads/' . ltrim($it['photo_path'], '/') : $placeholder;
+    $photo  = !empty($it['photo_path']) ? '../uploads/' . ltrim($it['photo_path'], '/') : BASE_URL . '/assets/images/placeholder.svg?v=20261216';
     $type   = ($it['report_type'] ?? '') === 'found' ? 'found' : 'lost';
     $status = $it['status'] ?? '';
     $date   = !empty($it['date_time']) ? date('M j, Y', strtotime($it['date_time'])) : '';
@@ -144,6 +139,7 @@ function searchRenderCard(array $it): void {
             <span class="badge badge-status status-<?= e($status) ?>"><?= e(ucfirst(str_replace('_', ' ', $status))) ?></span>
           <?php endif; ?>
           <h3><?= e($it['item_name'] ?? 'Untitled item') ?></h3>
+          <?php if (!empty($it['item_color'])): ?><p class="meta">Color: <?= e($it['item_color']) ?></p><?php endif; ?>
           <?php if ($meta): ?><p class="meta"><?= e(implode(' · ', $meta)) ?></p><?php endif; ?>
           <?php if ($date !== ''): ?><p class="meta"><?= e($date) ?></p><?php endif; ?>
         </div>
@@ -158,7 +154,7 @@ function searchRenderPagination(int $page, int $pages, array $query): void {
 
     unset($query['page']);
     $query = array_filter($query, fn($v) => $v !== '' && $v !== 0 && $v !== null);
-    $url   = fn(int $p) => '?' . http_build_query($query + ['page' => $p]);
+    $url   = fn(int $p) => '?' . http_build_query($query + ['page' => $p], '', '&', PHP_QUERY_RFC3986);
 
     $show = [1, $pages];
     for ($i = $page - 2; $i <= $page + 2; $i++) {
@@ -195,56 +191,6 @@ $pageTitle = 'Browse Items';
 require __DIR__ . '/../includes/header.php';
 ?>
 <h1>Browse Lost &amp; Found Items</h1>
-
-<form method="get" action="search.php" class="search-form">
-  <input type="search" name="q" placeholder="Search name, description, marks…"
-         value="<?= e($filters['q']) ?>" maxlength="100">
-
-  <select name="type">
-    <option value="">Lost &amp; found</option>
-    <option value="lost"  <?= $filters['type'] === 'lost'  ? 'selected' : '' ?>>Lost only</option>
-    <option value="found" <?= $filters['type'] === 'found' ? 'selected' : '' ?>>Found only</option>
-  </select>
-
-  <select name="category">
-    <option value="">All categories</option>
-    <?php foreach ($categories as $c): ?>
-      <option value="<?= (int)$c['category_id'] ?>" <?= $filters['category'] === (int)$c['category_id'] ? 'selected' : '' ?>>
-        <?= e($c['category_name']) ?>
-      </option>
-    <?php endforeach; ?>
-  </select>
-
-  <select name="location">
-    <option value="">All locations</option>
-    <?php foreach ($locations as $l): ?>
-      <option value="<?= (int)$l['location_id'] ?>" <?= $filters['location'] === (int)$l['location_id'] ? 'selected' : '' ?>>
-        <?= e($l['location_name']) ?>
-      </option>
-    <?php endforeach; ?>
-  </select>
-
-  <select name="status">
-    <option value="">Active items</option>
-    <?php foreach (SEARCH_STATUSES as $s): ?>
-      <option value="<?= e($s) ?>" <?= $filters['status'] === $s ? 'selected' : '' ?>>
-        <?= e(ucfirst(str_replace('_', ' ', $s))) ?>
-      </option>
-    <?php endforeach; ?>
-  </select>
-
-  <label>From <input type="date" name="from" value="<?= e($filters['from']) ?>"></label>
-  <label>To   <input type="date" name="to"   value="<?= e($filters['to']) ?>"></label>
-
-  <select name="sort">
-    <option value="newest" <?= $filters['sort'] === 'newest' ? 'selected' : '' ?>>Newest first</option>
-    <option value="oldest" <?= $filters['sort'] === 'oldest' ? 'selected' : '' ?>>Oldest first</option>
-    <option value="name"   <?= $filters['sort'] === 'name'   ? 'selected' : '' ?>>Name A–Z</option>
-  </select>
-
-  <button type="submit" class="btn btn-primary">Search</button>
-  <a href="search.php" class="btn">Reset</a>
-</form>
 
 <p class="result-count">
   <?php if ($result['total'] === 0): ?>

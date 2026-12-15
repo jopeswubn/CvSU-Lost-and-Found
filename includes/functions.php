@@ -37,7 +37,8 @@ function set_flash($msg, $type = 'success') {
 function show_flash() {
     if (!empty($_SESSION['flash'])) {
         [$m, $t] = $_SESSION['flash'];
-        echo '<div class="alert alert-' . e($t) . '">' . e($m) . '</div>';
+        $dismiss = $t === 'success' ? ' data-dismiss-after="5000"' : '';
+        echo '<div class="alert alert-' . e($t) . '" role="status"' . $dismiss . '>' . e($m) . '</div>';
         unset($_SESSION['flash']);
     }
 }
@@ -48,7 +49,7 @@ function format_dt($value) {
 }
 function status_badge($status) {
     $status = (string)$status;
-    return '<span class="badge">' . e(ucfirst(str_replace('_', ' ', $status))) . '</span>';
+    return '<span class="badge status-' . e($status) . '">' . e(ucfirst(str_replace('_', ' ', $status))) . '</span>';
 }
 function render_admin_nav($active = '') {
     $links = [
@@ -57,6 +58,7 @@ function render_admin_nav($active = '') {
         'claims' => 'Claims',
         'users' => 'Users',
         'logs' => 'Logs',
+        'lookups' => 'Categories & Locations',
     ];
     echo '<nav class="admin-nav btn-group">';
     foreach ($links as $key => $label) {

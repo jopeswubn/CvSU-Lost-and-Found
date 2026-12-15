@@ -9,7 +9,7 @@ function rpt_badge($status) {
     return status_badge($status);
 }
 function rpt_photo_url($photo) {
-    if (!$photo) return BASE_URL . '/assets/images/placeholder.svg';
+    if (!$photo) return BASE_URL . '/assets/images/placeholder.svg?v=20261216';
     return BASE_URL . '/uploads/' . rawurlencode(basename($photo));
 }
 function rpt_delete_photo($photo) {
@@ -23,10 +23,48 @@ function rpt_lookups(mysqli $conn) {
 }
 function rpt_collect() {
     $fields = ['item_name', 'category_id', 'location_id', 'date_time', 'description',
-               'identifying_marks', 'storage_status', 'contact_preference'];
+               'identifying_marks', 'storage_status', 'contact_preference',
+               'item_color', 'item_color_other', 'location_other',
+               'storage_status_other', 'claim_verification'];
     $old = [];
     foreach ($fields as $field) $old[$field] = trim((string)($_POST[$field] ?? ''));
     return $old;
+}
+function rpt_color_options() {
+    return ['Black', 'White', 'Gray', 'Silver', 'Red', 'Blue', 'Green', 'Yellow',
+            'Orange', 'Brown', 'Purple', 'Pink', 'Gold', 'Clear'];
+}
+function rpt_color_value(array $old) {
+    return ($old['item_color'] ?? '') === 'other'
+        ? trim((string)($old['item_color_other'] ?? ''))
+        : trim((string)($old['item_color'] ?? ''));
+}
+function rpt_resolve_location(mysqli $conn, string $locationId, string $customLocation, array $locations) {
+    if ($locationId !== 'other') {
+        if (!id_exists($locations, 'location_id', $locationId)) {
+            throw new InvalidArgumentException('Choose a valid location.');
+        }
+        return (int)$locationId;
+    }
+
+    $customLocation = trim($customLocation);
+    if ($customLocation === '' || mb_strlen($customLocation) > 100) {
+        throw new InvalidArgumentException('Enter a location of 1 to 100 characters.');
+    }
+
+    $stmt = $conn->prepare('SELECT location_id FROM locations WHERE location_name = ? LIMIT 1');
+    $stmt->bind_param('s', $customLocation);
+    $stmt->execute();
+    $existing = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if ($existing) return (int)$existing['location_id'];
+
+    $stmt = $conn->prepare("INSERT INTO locations (location_name, zone) VALUES (?, 'Other')");
+    $stmt->bind_param('s', $customLocation);
+    $stmt->execute();
+    $locationId = (int)$stmt->insert_id;
+    $stmt->close();
+    return $locationId;
 }
 function rpt_validate(mysqli $conn, $type, array $old, &$dateTime) {
     $errors = [];
@@ -34,12 +72,39 @@ function rpt_validate(mysqli $conn, $type, array $old, &$dateTime) {
         $errors['item_name'] = 'Item name must be between 2 and 100 characters.';
     }
     list($categories, $locations) = load_lookups($conn);
-    if (!id_exists($categories, 'category_id', $old['category_id'])) $errors['category'] = 'Please choose a category.';
-    if (!id_exists($locations, 'location_id', $old['location_id'])) $errors['location'] = 'Please choose a location.';
+    if (!id_exists($categories, 'category_id', $old['category_id'])) $errors['category_id'] = 'Please choose a category.';
+    if ($old['location_id'] === 'other') {
+        if (mb_strlen($old['location_other']) < 1 || mb_strlen($old['location_other']) > 100) {
+            $errors['location_other'] = 'Enter a location of 1 to 100 characters.';
+        }
+    } elseif (!id_exists($locations, 'location_id', $old['location_id'])) {
+        $errors['location_id'] = 'Please choose a location.';
+    }
     $dateTime = parse_datetime_input($old['date_time']);
     if ($dateTime === null) $errors['date_time'] = 'Please enter a valid date and time that is not in the future.';
     if (mb_strlen($old['description']) < 10) $errors['description'] = 'Description must be at least 10 characters.';
-    if ($type === 'found' && $old['storage_status'] === '') $errors['storage_status'] = 'Please choose where the item is being kept.';
+    if ($type === 'found') {
+        $storageOptions = ['With finder', 'At security office', 'Turned over to admin'];
+        if ($old['storage_status'] === 'other') {
+            if (mb_strlen($old['storage_status_other']) < 1 || mb_strlen($old['storage_status_other']) > 100) {
+                $errors['storage_status_other'] = 'Enter pickup details of 1 to 100 characters.';
+            }
+        } elseif (!in_array($old['storage_status'], $storageOptions, true)) {
+            $errors['storage_status'] = 'Please choose where the item is being kept.';
+        }
+    }
+    $color = rpt_color_value($old);
+    $colorChoice = $old['item_color'] ?? '';
+    if ($colorChoice !== '' && $colorChoice !== 'other' && !in_array($colorChoice, rpt_color_options(), true)) {
+        $errors['item_color'] = 'Choose a color or select Other.';
+    } elseif ($colorChoice === 'other' && $color === '') {
+        $errors['item_color'] = 'Enter a color.';
+    } elseif (mb_strlen($color) > 50) {
+        $errors['item_color'] = 'Color must be 50 characters or fewer.';
+    }
+    if ($type === 'found' && !in_array($old['claim_verification'], ['admin', 'finder'], true)) {
+        $errors['claim_verification'] = 'Choose who will verify ownership claims.';
+    }
     if (mb_strlen($old['contact_preference']) > 100) $errors['contact_preference'] = 'Contact preference must be 100 characters or fewer.';
     return $errors;
 }

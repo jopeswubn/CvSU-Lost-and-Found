@@ -41,6 +41,15 @@ if ($has_pending) {
     set_flash('error', 'You already have a pending claim for this item.');
     redirect('claims/my_claims.php');
 }
+$stmt = $conn->prepare("SELECT claim_id FROM claims WHERE item_id = ? AND claim_status = 'approved' LIMIT 1");
+$stmt->bind_param('i', $item_id);
+$stmt->execute();
+$has_approved = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+if ($has_approved) {
+    set_flash('error', 'An approved claim is awaiting pickup confirmation.');
+    redirect('items/view.php?id=' . $item_id);
+}
 
 $errors = [];
 $proof_description = '';
@@ -68,6 +77,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$current || !in_array($current['status'], ['open', 'claim_pending'], true)) {
                 throw new RuntimeException('Item is no longer open for claims.');
             }
+            $stmt = $conn->prepare("SELECT claim_id FROM claims WHERE item_id = ? AND claim_status = 'approved' LIMIT 1");
+            $stmt->bind_param('i', $item_id);
+            $stmt->execute();
+            $approved_claim = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+            if ($approved_claim) {
+                throw new RuntimeException('An approved claim is awaiting pickup confirmation.');
+            }
+            $stmt = $conn->prepare("SELECT claim_id FROM claims WHERE item_id = ? AND claimant_id = ? AND claim_status = 'pending' LIMIT 1");
+            $stmt->bind_param('ii', $item_id, $user_id);
+            $stmt->execute();
+            $duplicate_claim = $stmt->get_result()->fetch_assoc();
+            $stmt->close();
+            if ($duplicate_claim) {
+                throw new RuntimeException('A pending claim already exists for this user and item.');
+            }
 
             $stmt = $conn->prepare("INSERT INTO claims (item_id, claimant_id, proof_description, claim_status, submitted_at)
                 VALUES (?, ?, ?, 'pending', NOW())");
@@ -81,12 +106,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute();
             $stmt->close();
 
-            // Notify the finder and all admins (nobody twice)
-            add_notification($conn, (int)$item['user_id'], $claim_id,
-                'Someone submitted a claim on your found item "' . $item['item_name'] . '".');
-            notify_admins($conn, $claim_id,
-                'New claim awaiting review for "' . $item['item_name'] . '".',
-                [(int)$item['user_id'], $user_id]);
+            if ($item['claim_verification'] === 'finder') {
+                add_notification($conn, (int)$item['user_id'], $claim_id,
+                    'A new claim needs your review for "' . $item['item_name'] . '".');
+            } else {
+                add_notification($conn, (int)$item['user_id'], $claim_id,
+                    'Someone submitted a claim on your found item "' . $item['item_name'] . '".');
+                notify_admins($conn, $claim_id,
+                    'New claim awaiting admin review for "' . $item['item_name'] . '".',
+                    [(int)$item['user_id'], $user_id]);
+            }
 
             log_action($conn, $user_id, 'claim_submitted', 'Submitted claim #' . $claim_id . ' for item #' . $item_id . ' (' . $item['item_name'] . ').');
 
@@ -97,7 +126,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (empty($errors)) {
-            set_flash('success', 'Your claim was submitted. An admin will review it soon.');
+            $reviewer = $item['claim_verification'] === 'finder' ? 'The finder will review it.' : 'An admin will review it.';
+            set_flash('success', 'Your claim was submitted. ' . $reviewer);
             redirect('claims/my_claims.php'); // PRG
         }
     }
@@ -111,7 +141,7 @@ require_once __DIR__ . '/../includes/header.php';
     <p class="muted">
         Found at <?= e($item['location_name']) ?> on <?= e(format_dt($item['date_time'])) ?> &middot; Category: <?= e($item['category_name']) ?>
     </p>
-    <div class="alert alert-info">
+    <div class="notice">
         To protect the real owner, unique details of this item are hidden. Prove it is yours by describing
         what only the owner would know: contents, marks, serial numbers, lock-screen picture, and so on.
     </div>
@@ -121,10 +151,11 @@ require_once __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 
     <form method="post" action="" data-validate novalidate>
+        <?= csrf_field() ?>
         <input type="hidden" name="item_id" value="<?= (int)$item_id ?>">
         <div class="form-group">
             <label for="proof_description">Proof of ownership</label>
-            <textarea id="proof_description" name="proof_description" required minlength="20" maxlength="2000" style="min-height:160px;"><?= e($proof_description) ?></textarea>
+            <textarea id="proof_description" name="proof_description" placeholder="Describe details only the owner would know." required minlength="20" maxlength="2000" style="min-height:160px;"><?= e($proof_description) ?></textarea>
         </div>
         <div class="btn-group">
             <button type="submit" class="btn btn-success">Submit claim</button>

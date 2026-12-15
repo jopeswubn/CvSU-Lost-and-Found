@@ -10,6 +10,7 @@ if (!in_array($filter, $tabs, true)) $filter = 'pending';
 
 // ---- POST: decision ----
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
     $claim_id = (int)($_POST['claim_id'] ?? 0);
     $decision = $_POST['decision'] ?? '';
     $remarks  = trim($_POST['admin_remarks'] ?? '');
@@ -33,9 +34,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $conn->begin_transaction();
 
         // Lock the claim; only still-pending claims are accepted
-        $stmt = $conn->prepare("SELECT c.claim_id, c.item_id, c.claimant_id, i.item_name
+        $stmt = $conn->prepare("SELECT c.claim_id, c.item_id, c.claimant_id, i.item_name,
+                    i.claim_verification, i.user_id AS finder_id
             FROM claims c JOIN items i ON i.item_id = c.item_id
-            WHERE c.claim_id = ? AND c.claim_status = 'pending' FOR UPDATE");
+            WHERE c.claim_id = ? AND c.claim_status = 'pending' AND i.claim_verification = 'admin' FOR UPDATE");
         $stmt->bind_param('i', $claim_id);
         $stmt->execute();
         $claim = $stmt->get_result()->fetch_assoc();
@@ -58,7 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute();
             $stmt->close();
 
-            $stmt = $conn->prepare("UPDATE items SET status = 'claimed' WHERE item_id = ?");
+            $stmt = $conn->prepare("UPDATE items SET status = 'claim_pending' WHERE item_id = ?");
             $stmt->bind_param('i', $item_id);
             $stmt->execute();
             $stmt->close();
@@ -81,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $upd->close();
 
             add_notification($conn, $claimant, $claim_id, "Your claim for '{$name}' was approved." . $suffix);
-            log_action($conn, 'claim_approved', "claim #{$claim_id} on item #{$item_id}");
+            log_action($conn, $admin_id, 'claim_approved', "claim #{$claim_id} on item #{$item_id}");
             $msg = 'Claim approved.' . (count($others) ? ' ' . count($others) . ' competing claim(s) were auto-rejected.' : '');
         } else {
             $stmt = $conn->prepare("UPDATE claims SET claim_status = 'rejected', reviewed_by = ?, admin_remarks = ?, resolved_at = NOW() WHERE claim_id = ?");
@@ -90,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->close();
 
             // Reopen the item if no pending claims remain
-            $stmt = $conn->prepare("SELECT COUNT(*) AS n FROM claims WHERE item_id = ? AND claim_status = 'pending'");
+            $stmt = $conn->prepare("SELECT COUNT(*) AS n FROM claims WHERE item_id = ? AND claim_status IN ('pending', 'approved')");
             $stmt->bind_param('i', $item_id);
             $stmt->execute();
             $left = (int)$stmt->get_result()->fetch_assoc()['n'];
@@ -104,7 +106,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             add_notification($conn, $claimant, $claim_id, "Your claim for '{$name}' was rejected." . $suffix);
-            log_action($conn, 'claim_rejected', "claim #{$claim_id} on item #{$item_id}");
+            log_action($conn, $admin_id, 'claim_rejected', "claim #{$claim_id} on item #{$item_id}");
             $msg = 'Claim rejected.';
         }
 
@@ -129,6 +131,7 @@ $sql = "SELECT c.*, i.item_name, i.identifying_marks, i.status AS item_status,
         LEFT JOIN users ru ON ru.user_id = c.reviewed_by";
 if ($filter !== 'all') {
     $sql .= " WHERE c.claim_status = ?";
+    if ($filter === 'pending') $sql .= " AND i.claim_verification = 'admin'";
     $sql .= " ORDER BY c.submitted_at DESC, c.claim_id DESC";
     $stmt = $conn->prepare($sql);
     $stmt->bind_param('s', $filter);
@@ -182,10 +185,11 @@ render_admin_nav('claims');
 
         <?php if ($c['claim_status'] === 'pending'): ?>
             <form method="post" action="?status=<?= e($filter) ?>" style="margin-top:12px;">
+                <?= csrf_field() ?>
                 <input type="hidden" name="claim_id" value="<?= (int)$c['claim_id'] ?>">
                 <div class="form-group">
                     <label for="rem<?= (int)$c['claim_id'] ?>">Remarks (required to reject, max 1000 characters)</label>
-                    <textarea id="rem<?= (int)$c['claim_id'] ?>" name="admin_remarks" rows="2" maxlength="1000"></textarea>
+                    <textarea id="rem<?= (int)$c['claim_id'] ?>" name="admin_remarks" rows="2" maxlength="1000" placeholder="Add notes or explain why the claim is rejected."></textarea>
                 </div>
                 <div class="btn-group">
                     <button type="submit" name="decision" value="approve" class="btn btn-success" data-confirm="Approve this claim? Other pending claims for this item will be rejected.">Approve</button>

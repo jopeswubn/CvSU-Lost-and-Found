@@ -57,6 +57,7 @@ include __DIR__ . '/../includes/header.php';
         <dt><?= $is_found ? 'Found at' : 'Lost at' ?></dt>
         <dd><?= e($item['location_name'] ?? '-') ?><?= !empty($item['zone']) ? ' (' . e($item['zone']) . ')' : '' ?></dd>
         <dt><?= $is_found ? 'Date found' : 'Date lost' ?></dt><dd><?= e(rpt_format_dt($item['date_time'])) ?></dd>
+        <?php if (!empty($item['item_color'])): ?><dt>Color</dt><dd><?= e($item['item_color']) ?></dd><?php endif; ?>
         <?php if ($is_found): ?>
           <dt>Currently</dt><dd><?= e($item['storage_status'] ?? '-') ?></dd>
         <?php elseif (!empty($item['contact_preference'])): ?>

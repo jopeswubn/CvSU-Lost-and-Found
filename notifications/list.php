@@ -6,6 +6,7 @@ require_login();
 $uid = (int)$_SESSION['user_id'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
     $action = $_POST['action'] ?? '';
 
     if ($action === 'mark_one') {
@@ -48,6 +49,7 @@ require_once __DIR__ . '/../includes/header.php';
     <h1>Notifications</h1>
     <?php if ($unread > 0): ?>
         <form method="post" action="">
+            <?= csrf_field() ?>
             <input type="hidden" name="action" value="mark_all">
             <button type="submit" class="btn btn-outline">Mark all as read</button>
         </form>
@@ -59,18 +61,23 @@ require_once __DIR__ . '/../includes/header.php';
 <?php else: ?>
     <?php foreach ($notes as $n): ?>
         <div class="notif <?= (int)$n['is_read'] ? '' : 'unread' ?>">
-            <div class="notif-body">
-                <div><?= e($n['message']) ?></div>
-                <small class="muted"><?= e(format_dt($n['created_at'])) ?></small>
-                <?php if (!empty($n['item_id'])): ?>
-                    <a href="<?= BASE_URL ?>/items/view.php?id=<?= (int)$n['item_id'] ?>">View item</a>
-                <?php endif; ?>
-            </div>
+            <?php if (!empty($n['item_id'])): ?>
+                <a class="notif-link" href="<?= BASE_URL ?>/items/view.php?id=<?= (int)$n['item_id'] ?>">
+                    <span class="notif-message"><?= e($n['message']) ?></span>
+                    <small class="muted"><?= e(format_dt($n['created_at'])) ?></small>
+                </a>
+            <?php else: ?>
+                <div class="notif-link">
+                    <span class="notif-message"><?= e($n['message']) ?></span>
+                    <small class="muted"><?= e(format_dt($n['created_at'])) ?></small>
+                </div>
+            <?php endif; ?>
             <?php if (!(int)$n['is_read']): ?>
                 <form method="post" action="">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="action" value="mark_one">
                     <input type="hidden" name="notification_id" value="<?= (int)$n['notification_id'] ?>">
-                    <button type="submit" class="btn btn-sm">Mark read</button>
+                    <button type="submit" class="mark-read-link">Mark read</button>
                 </form>
             <?php endif; ?>
         </div>
