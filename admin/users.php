@@ -1,53 +1,141 @@
 <?php
+
 require_once __DIR__ . '/../includes/auth_check.php';
 require_admin();
 
+$me = (int)$_SESSION['user_id'];
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $userId = (int)($_POST['user_id'] ?? 0);
-    $role = $_POST['role'] ?? '';
-    if ($userId > 0 && in_array($role, ['user', 'admin'], true) && $userId !== (int)$_SESSION['user_id']) {
-        $stmt = $conn->prepare('UPDATE users SET role=? WHERE user_id=?');
-        $stmt->bind_param('si', $role, $userId);
+    $action = $_POST['action'] ?? '';
+    $target = (int)($_POST['user_id'] ?? 0);
+
+    
+    if ($target === $me) {
+        set_flash('error', 'You cannot change or delete your own account.');
+        redirect('admin/users.php');
+    }
+
+    $stmt = $conn->prepare("SELECT full_name, role FROM users WHERE user_id = ?");
+    $stmt->bind_param('i', $target);
+    $stmt->execute();
+    $user = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    if (!$user) {
+        set_flash('error', 'User not found.');
+        redirect('admin/users.php');
+    }
+
+    if ($action === 'change_role') {
+        $new_role = $_POST['role'] ?? '';
+        if (!in_array($new_role, ['user', 'admin'], true)) {       // whitelist
+            set_flash('error', 'Invalid role.');
+            redirect('admin/users.php');
+        }
+        $stmt = $conn->prepare("UPDATE users SET role = ? WHERE user_id = ?");
+        $stmt->bind_param('si', $new_role, $target);
         $stmt->execute();
         $stmt->close();
-        set_flash('success', 'User role updated.');
+        log_action('role_changed', "User #$target ({$user['full_name']}): {$user['role']} -> $new_role");
+        set_flash('success', 'Role updated.');
+        redirect('admin/users.php');
     }
+
+    if ($action === 'delete_user') {
+        // Collect photo files first; delete them only after the DB commit succeeds
+        $stmt = $conn->prepare("SELECT photo_path FROM items WHERE user_id = ? AND photo_path IS NOT NULL");
+        $stmt->bind_param('i', $target);
+        $stmt->execute();
+        $photos = array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'photo_path');
+        $stmt->close();
+
+        $run = function (string $sql) use ($conn, $target) {
+            $s = $conn->prepare($sql);
+            $s->bind_param('i', $target);
+            $s->execute();
+            $s->close();
+        };
+
+        try {
+            $conn->begin_transaction();
+            $run("DELETE FROM notifications WHERE user_id = ?");
+            $run("UPDATE claims SET reviewed_by = NULL WHERE reviewed_by = ?");
+            $run("DELETE FROM claims WHERE item_id IN (SELECT item_id FROM items WHERE user_id = ?)");
+            $run("DELETE FROM claims WHERE claimant_id = ?");
+            $run("DELETE FROM items WHERE user_id = ?");
+            $run("DELETE FROM users WHERE user_id = ?");
+            // Fix items left in claim_pending with no pending claims
+            $conn->query("UPDATE items SET status = 'open'
+                          WHERE status = 'claim_pending'
+                            AND NOT EXISTS (SELECT 1 FROM claims c
+                                            WHERE c.item_id = items.item_id AND c.claim_status = 'pending')");
+            $conn->commit();
+        } catch (Throwable $ex) {
+            $conn->rollback();
+            set_flash('error', 'Could not delete the user. Nothing was changed.');
+            redirect('admin/users.php');
+        }
+
+        foreach ($photos as $p) { delete_photo($p); }
+        log_action('user_deleted', "Deleted user #$target ({$user['full_name']})");
+        set_flash('success', 'User and all related records were deleted.');
+        redirect('admin/users.php');
+    }
+
+    set_flash('error', 'Unknown action.');
     redirect('admin/users.php');
 }
 
-$users = $conn->query('SELECT user_id, full_name, email, role, created_at FROM users ORDER BY created_at DESC')->fetch_all(MYSQLI_ASSOC);
+$users = $conn->query("
+    SELECT u.user_id, u.full_name, u.email, u.role,
+           (SELECT COUNT(*) FROM items  i WHERE i.user_id = u.user_id)     AS report_count,
+           (SELECT COUNT(*) FROM claims c WHERE c.claimant_id = u.user_id) AS claim_count
+    FROM users u
+    ORDER BY u.user_id")->fetch_all(MYSQLI_ASSOC);
+
 $page_title = 'Manage Users';
-require_once __DIR__ . '/../includes/header.php';
+include __DIR__ . '/../includes/header.php';
 render_admin_nav('users');
 ?>
 <h1>Users</h1>
 <div class="table-wrap">
-  <table>
-    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Action</th></tr></thead>
+<table>
+    <thead><tr><th>ID</th><th>Name</th><th>E-mail</th><th>Reports</th><th>Claims</th><th>Role</th><th>Actions</th></tr></thead>
     <tbody>
-    <?php foreach ($users as $user): ?>
-      <tr>
-        <td><?= e($user['full_name']) ?></td>
-        <td><?= e($user['email']) ?></td>
-        <td><?= e(ucfirst($user['role'])) ?></td>
-        <td><?= e(format_dt($user['created_at'])) ?></td>
-        <td>
-          <?php if ((int)$user['user_id'] !== (int)$_SESSION['user_id']): ?>
-            <form method="post" class="btn-group">
-              <input type="hidden" name="user_id" value="<?= (int)$user['user_id'] ?>">
-              <select name="role">
-                <option value="user" <?= $user['role'] === 'user' ? 'selected' : '' ?>>User</option>
-                <option value="admin" <?= $user['role'] === 'admin' ? 'selected' : '' ?>>Admin</option>
-              </select>
-              <button class="btn btn-sm" type="submit">Update</button>
-            </form>
-          <?php else: ?>
-            <span class="muted">Current admin</span>
-          <?php endif; ?>
-        </td>
-      </tr>
+    <?php foreach ($users as $u): $is_me = ((int)$u['user_id'] === $me); ?>
+        <tr>
+            <td><?= (int)$u['user_id'] ?></td>
+            <td><?= e($u['full_name']) ?><?= $is_me ? ' <small>(you)</small>' : '' ?></td>
+            <td><?= e($u['email']) ?></td>
+            <td><?= (int)$u['report_count'] ?></td>
+            <td><?= (int)$u['claim_count'] ?></td>
+            <?php if ($is_me): ?>
+                <td><?= e($u['role']) ?></td><td>—</td>
+            <?php else: ?>
+                <td>
+                    <form method="post" class="inline-form">
+                        <input type="hidden" name="action" value="change_role">
+                        <input type="hidden" name="user_id" value="<?= (int)$u['user_id'] ?>">
+                        <select name="role">
+                            <?php foreach (['user', 'admin'] as $r): ?>
+                                <option value="<?= $r ?>" <?= $u['role'] === $r ? 'selected' : '' ?>><?= $r ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <button type="submit" class="btn btn-small">Save</button>
+                    </form>
+                </td>
+                <td>
+                    <form method="post" class="inline-form"
+                          data-confirm="Delete this user and ALL their reports, claims and photos?">
+                        <input type="hidden" name="action" value="delete_user">
+                        <input type="hidden" name="user_id" value="<?= (int)$u['user_id'] ?>">
+                        <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                    </form>
+                </td>
+            <?php endif; ?>
+        </tr>
     <?php endforeach; ?>
     </tbody>
-  </table>
+</table>
 </div>
-<?php require_once __DIR__ . '/../includes/footer.php'; ?>
+<?php include __DIR__ . '/../includes/footer.php'; ?>
