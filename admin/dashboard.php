@@ -68,7 +68,7 @@ include __DIR__ . '/../includes/header.php';
     <section class="dashboard-report-card">
         <h2>Top locations for lost items</h2>
         <div class="horizontal-chart" role="list">
-            <?php $max_lost = max(1, ...array_map(function ($location) { return (int)$location['lost_total']; }, $top_locations)); ?>
+            <?php $max_lost = max(array_merge([1], array_map(function ($location) { return (int)$location['lost_total']; }, $top_locations))); ?>
             <?php if (!$top_locations): ?>
                 <p class="empty-state">No lost reports yet.</p>
             <?php else: foreach ($top_locations as $location): ?>
@@ -87,7 +87,7 @@ include __DIR__ . '/../includes/header.php';
     <section class="dashboard-report-card">
         <h2>Items by status</h2>
         <div class="horizontal-chart" role="list">
-            <?php $max_status = max(1, ...array_values($by_status)); ?>
+            <?php $max_status = max(array_merge([1], array_values($by_status))); ?>
             <?php foreach ($by_status as $status => $count): ?>
                 <?php $bar_width = (int)round($count / $max_status * 100); ?>
                 <div class="chart-row" role="listitem">
