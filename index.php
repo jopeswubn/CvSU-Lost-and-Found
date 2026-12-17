@@ -6,8 +6,8 @@ $homeItems = $pdo->query("SELECT i.item_id, i.item_name, i.item_color, i.report_
     FROM items i
     LEFT JOIN categories c ON c.category_id = i.category_id
     LEFT JOIN locations l ON l.location_id = i.location_id
-    WHERE i.status <> 'returned'
-    ORDER BY i.created_at DESC, i.item_id DESC
+    ORDER BY CASE WHEN i.status = 'claimed' THEN 1 ELSE 0 END,
+             i.item_id DESC
     LIMIT 4")->fetchAll(PDO::FETCH_ASSOC);
 require __DIR__ . '/includes/header.php';
 ?>
@@ -22,7 +22,7 @@ require __DIR__ . '/includes/header.php';
 
 <section class="recent-items">
   <div class="section-head">
-    <h2>Recent items</h2>
+    <h2>Recent Lost / Found Items</h2>
     <a href="<?= BASE_URL ?>/items/search.php">Browse more items</a>
   </div>
   <?php if (!$homeItems): ?>
