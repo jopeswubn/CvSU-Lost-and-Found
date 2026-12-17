@@ -2,10 +2,10 @@
 require_once __DIR__ . '/functions.php';
 
 /** Insert one in-app notification. Uses the caller's connection, so inside a transaction it is rolled back with it. */
-function add_notification(mysqli $conn, int $user_id, ?int $claim_id, string $message): void {
+function add_notification(mysqli $conn, int $user_id, ?int $claim_id, string $message, ?int $item_id = null): void {
     $message = mb_substr($message, 0, 255);   // avoid strict-mode "data too long" errors
-    $stmt = $conn->prepare("INSERT INTO notifications (user_id, claim_id, message, is_read, created_at) VALUES (?, ?, ?, 0, NOW())");
-    $stmt->bind_param('iis', $user_id, $claim_id, $message);
+    $stmt = $conn->prepare("INSERT INTO notifications (user_id, claim_id, item_id, message, is_read, created_at) VALUES (?, ?, ?, ?, 0, NOW())");
+    $stmt->bind_param('iiis', $user_id, $claim_id, $item_id, $message);
     $stmt->execute();
     $stmt->close();
 }
