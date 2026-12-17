@@ -17,8 +17,8 @@ if (!$item) {
     rpt_flash('error', 'Item not found, or you do not have permission to edit it.');
     redirect('index.php');
 }
-if (in_array($item['status'], ['claimed', 'returned'], true)) {
-    rpt_flash('error', 'This item can no longer be edited because it has been claimed or returned.');
+if ($item['status'] === 'claimed') {
+    rpt_flash('error', 'This item can no longer be edited because it has been claimed.');
     redirect('items/view.php?id=' . $id);
 }
 
