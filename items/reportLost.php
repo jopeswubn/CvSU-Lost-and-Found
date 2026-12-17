@@ -53,6 +53,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['contact_preference'] = 'Contact preference must be 100 characters or fewer.';
     }
 
+    $photo_name = null;
+    if (empty($errors)) {
+        $photo_name = rpt_photo_upload('photo', $errors);
+    }
+
     if (empty($errors)) {
         $user_id     = (int)$_SESSION['user_id'];
         try {
@@ -62,19 +67,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt = $conn->prepare("INSERT INTO items
                 (user_id, category_id, location_id, report_type, item_name, item_color, description, identifying_marks,
                  date_time, photo_path, status, storage_status, contact_preference, created_at)
-                VALUES (?, ?, ?, 'lost', ?, ?, ?, ?, ?, NULL, 'open', NULL, ?, NOW())");
-            $stmt->bind_param('iiissssss', $user_id, $category_id, $location_id, $old['item_name'],
-                $item_color, $old['description'], $old['identifying_marks'], $date_time, $old['contact_preference']);
+                VALUES (?, ?, ?, 'lost', ?, ?, ?, ?, ?, ?, 'open', NULL, ?, NOW())");
+            $stmt->bind_param('iiisssssss', $user_id, $category_id, $location_id, $old['item_name'],
+                $item_color, $old['description'], $old['identifying_marks'], $date_time, $photo_name,
+                $old['contact_preference']);
             $stmt->execute();
             $new_id = $stmt->insert_id;
             $stmt->close();
 
+            rpt_notify_item_matches($conn, $new_id);
             log_action($conn, $user_id, 'report_lost', 'Reported lost item #' . $new_id . ' (' . $old['item_name'] . ').');
             $conn->commit();
             set_flash('success', 'Your lost item has been reported. We hope you find it soon!');
             redirect('items/view.php?id=' . $new_id); // PRG
         } catch (Throwable $ex) {
             $conn->rollback();
+            rpt_delete_photo($photo_name);
             error_log('report_lost: ' . $ex->getMessage());
             $errors['general'] = 'Your report could not be saved. Please try again.';
         }
