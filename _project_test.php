@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/config/db.php';
 
-$requiredTables = ['users', 'categories', 'locations', 'items', 'claims', 'notifications', 'audit_logs'];
+$requiredTables = ['users', 'categories', 'locations', 'items', 'claims', 'notifications', 'logs'];
 $missing = [];
 foreach ($requiredTables as $table) {
     $result = $conn->query("SHOW TABLES LIKE '" . $conn->real_escape_string($table) . "'");
