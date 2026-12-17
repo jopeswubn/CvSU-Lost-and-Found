@@ -70,6 +70,7 @@ CREATE TABLE `claims` (
   `proof_photo_description` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+
 -- Table structure for table `items`
 
 CREATE TABLE `items` (
@@ -94,8 +95,8 @@ CREATE TABLE `items` (
 -- Adding data for table `items`
 
 INSERT INTO `items` (`item_id`, `user_id`, `category_id`, `location_id`, `report_type`, `item_name`, `item_color`, `description`, `identifying_marks`, `date_time`, `photo_path`, `status`, `storage_status`, `contact_preference`, `claim_verification`, `created_at`) VALUES
-(13, 1, 18, 6, 'found', 'Test Item 1', '', 'test 1 description', '', '2026-12-02 01:50:00', NULL, 'open', 'With finder', NULL, 'admin', '2026-12-16 01:50:11'),
-(14, 1, 13, 13, 'lost', 'id', 'Blue', 'Test Item 2', 'test 2 description', '2026-12-12 09:14:00', NULL, 'open', NULL, '', 'admin', '2026-12-16 09:14:24');
+(1, 1, 18, 6, 'found', 'Test Item 1', '', 'test 1 description', '', '2026-12-02 01:50:00', NULL, 'open', 'With finder', NULL, 'admin', '2026-12-16 01:50:11'),
+(2, 1, 13, 13, 'lost', 'id', 'Blue', 'Test Item 2', 'test 2 description', '2026-12-12 09:14:00', NULL, 'open', NULL, '', 'admin', '2026-12-16 09:14:24');
 
 
 -- Table structure for table `locations`
@@ -118,7 +119,7 @@ INSERT INTO `locations` (`location_id`, `location_name`) VALUES
 (8, 'Library'),
 (9, 'CEIT Building'),
 (10, 'Bleachers'),
-(13, 'Bleachers');
+(11, 'OSAS');
 
 
 -- Table structure for table `notifications`
@@ -217,7 +218,7 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `logs`
 
 ALTER TABLE `logs`
-  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=39;
+  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 
 -- AUTO_INCREMENT for table `categories`
@@ -229,31 +230,31 @@ ALTER TABLE `categories`
 -- AUTO_INCREMENT for table `claims`
 
 ALTER TABLE `claims`
-  MODIFY `claim_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `claim_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
 
 -- AUTO_INCREMENT for table `items`
 
 ALTER TABLE `items`
-  MODIFY `item_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `item_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 
 -- AUTO_INCREMENT for table `locations`
 
 ALTER TABLE `locations`
-  MODIFY `location_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
+  MODIFY `location_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 
 -- AUTO_INCREMENT for table `notifications`
 
 ALTER TABLE `notifications`
-  MODIFY `notification_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `notification_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 
 -- AUTO_INCREMENT for table `users`
 
 ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 
 -- Constraints for table `logs`
