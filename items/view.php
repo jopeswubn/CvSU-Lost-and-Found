@@ -30,9 +30,127 @@ $is_found = ($item['report_type'] === 'found');
 $status = $item['status'] ?? 'open';
 
 $can_see_marks = !$is_found || $is_owner || $is_admin_user;   // found-item marks are the ownership secret
-$can_edit = $is_owner && !in_array($status, ['claimed', 'returned'], true);
+$can_edit = $is_owner && $status !== 'claimed';
 $can_delete = $is_owner || $is_admin_user;
 $can_claim = $logged_in && $is_found && !$is_owner && in_array($status, ['open', 'claim_pending'], true);
+$can_confirm_found_match = $is_owner && $is_found && $status !== 'claimed';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'confirm_found') {
+    csrf_check();
+    $lost_item_id = (int)($_POST['lost_item_id'] ?? 0);
+    $matched_lost_item = null;
+    if ($can_confirm_found_match) {
+        foreach (rpt_find_item_matches($conn, $id) as $match) {
+            if ((int)$match['item_id'] === $lost_item_id) {
+                $matched_lost_item = $match;
+                break;
+            }
+        }
+    }
+
+    if (!$matched_lost_item) {
+        set_flash('error', 'That lost report is no longer an eligible match.');
+    } else {
+        $lost_owner_id = (int)$matched_lost_item['user_id'];
+        if (rpt_has_finder_confirmation($conn, $id, $lost_item_id, $lost_owner_id)) {
+            set_flash('success', 'The lost item reporter has already been notified.');
+        } else {
+            add_notification($conn, $lost_owner_id, null, rpt_finder_confirmation_message($id, $lost_item_id), $id);
+            set_flash('success', 'The lost item reporter has been notified.');
+        }
+    }
+    redirect('items/view.php?id=' . $id);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'confirm_lost_received') {
+    csrf_check();
+    $lost_item_id = (int)($_POST['lost_item_id'] ?? 0);
+    try {
+        $conn->begin_transaction();
+        if (!$logged_in || !$is_found) {
+            throw new RuntimeException('Only a lost-item owner can confirm receipt.');
+        }
+
+        $stmt = $conn->prepare("SELECT item_id, user_id, report_type, status
+                                  FROM items
+                                 WHERE item_id IN (?, ?)
+                                 ORDER BY item_id
+                                 FOR UPDATE");
+        $stmt->bind_param('ii', $id, $lost_item_id);
+        $stmt->execute();
+        $locked_items = [];
+        foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $locked_item) {
+            $locked_items[(int)$locked_item['item_id']] = $locked_item;
+        }
+        $stmt->close();
+
+        $found_item = $locked_items[$id] ?? null;
+        $lost_item = $locked_items[$lost_item_id] ?? null;
+        if (!$found_item || $found_item['report_type'] !== 'found'
+            || !in_array($found_item['status'], ['open', 'claimed'], true)
+            || !$lost_item || $lost_item['report_type'] !== 'lost'
+            || (int)$lost_item['user_id'] !== $uid
+            || $lost_item['status'] === 'claimed') {
+            throw new RuntimeException('The matched reports are no longer available for receipt confirmation.');
+        }
+
+        $is_match = false;
+        foreach (rpt_find_item_matches($conn, $id) as $match) {
+            if ((int)$match['item_id'] === $lost_item_id && (int)$match['user_id'] === $uid) {
+                $is_match = true;
+                break;
+            }
+        }
+        if (!$is_match || !rpt_has_finder_confirmation($conn, $id, $lost_item_id, $uid)) {
+            throw new RuntimeException('The finder has not confirmed this match.');
+        }
+
+        $stmt = $conn->prepare("UPDATE items SET status = 'claimed'
+                                 WHERE item_id = ? AND user_id = ? AND report_type = 'lost'
+                                   AND status <> 'claimed'");
+        $stmt->bind_param('ii', $lost_item_id, $uid);
+        $stmt->execute();
+        if ($stmt->affected_rows !== 1) throw new RuntimeException('The lost report status changed before confirmation.');
+        $stmt->close();
+
+        if ($found_item['status'] === 'open') {
+            $stmt = $conn->prepare("UPDATE items SET status = 'claimed'
+                                     WHERE item_id = ? AND report_type = 'found' AND status = 'open'");
+            $stmt->bind_param('i', $id);
+            $stmt->execute();
+            if ($stmt->affected_rows !== 1) throw new RuntimeException('The found report status changed before confirmation.');
+            $stmt->close();
+        }
+
+        add_notification($conn, (int)$found_item['user_id'], null,
+            'The lost-item owner confirmed receiving found report #' . $id . '.', $id);
+        log_action($conn, $uid, 'lost_item_received', 'Confirmed receipt of found report #' . $id
+            . '; lost report #' . $lost_item_id . ' was claimed.');
+        $conn->commit();
+        set_flash('success', 'Receipt confirmed. Both reports are now marked claimed.');
+    } catch (Throwable $ex) {
+        $conn->rollback();
+        error_log('items/view receipt confirmation: ' . $ex->getMessage());
+        set_flash('error', 'Receipt could not be confirmed. Refresh the page and try again.');
+    }
+    redirect('items/view.php?id=' . $id);
+}
+
+$matching_lost_items = $is_found ? rpt_find_item_matches($conn, $id) : [];
+$owned_lost_matches = [];
+foreach ($matching_lost_items as $index => $match) {
+    $finder_confirmed = rpt_has_finder_confirmation(
+        $conn,
+        $id,
+        (int)$match['item_id'],
+        (int)$match['user_id']
+    );
+    $matching_lost_items[$index]['finder_confirmed'] = $finder_confirmed;
+    if ($logged_in && !$is_owner && in_array($status, ['open', 'claimed'], true)
+        && (int)$match['user_id'] === $uid && $finder_confirmed) {
+        $owned_lost_matches[] = $match;
+    }
+}
 
 $page_title = $item['item_name'];
 $back_url = BASE_URL . '/items/search.php';
@@ -113,5 +231,59 @@ include __DIR__ . '/../includes/header.php';
       </div>
     </div>
   </div>
+  <?php if ($can_confirm_found_match): ?>
+    <section class="feature-section" aria-labelledby="possible-matches-heading">
+      <h2 id="possible-matches-heading">Possible lost item matches</h2>
+      <p class="hint">These lost reports match this found item by category and at least one of location, color, or date.</p>
+      <?php if (!$matching_lost_items): ?>
+        <p class="empty-state">No possible lost-item matches were found.</p>
+      <?php else: ?>
+        <div class="lookup-grid">
+          <?php foreach ($matching_lost_items as $match): ?>
+            <article class="claim-card">
+              <h3><a href="<?= e(BASE_URL) ?>/items/view.php?id=<?= (int)$match['item_id'] ?>"><?= e($match['item_name']) ?></a></h3>
+              <p><strong><?= e($match['match_strength']) ?> match (<?= (int)$match['match_score'] ?>/4)</strong></p>
+              <p class="muted">
+                <?= e($match['category_name']) ?> &middot;
+                <?= e($match['location_name']) ?> &middot;
+                <?= e($match['item_date']) ?>
+                <?= $match['item_color'] !== '' ? '&middot; ' . e($match['item_color']) : '' ?>
+              </p>
+              <?php if ($match['finder_confirmed']): ?>
+                <p class="muted">The lost-item reporter has been notified and can confirm receipt.</p>
+              <?php else: ?>
+                <form method="post" action="">
+                  <?= csrf_field() ?>
+                  <input type="hidden" name="action" value="confirm_found">
+                  <input type="hidden" name="lost_item_id" value="<?= (int)$match['item_id'] ?>">
+                  <button type="submit" class="btn">I found this item</button>
+                </form>
+              <?php endif; ?>
+            </article>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </section>
+  <?php endif; ?>
+  <?php if ($owned_lost_matches): ?>
+    <section class="feature-section" aria-labelledby="confirm-received-heading">
+      <h2 id="confirm-received-heading">Confirm you received your lost item</h2>
+      <p class="hint">The finder confirmed a match. Confirm only after you have received the item.</p>
+      <div class="lookup-grid">
+        <?php foreach ($owned_lost_matches as $match): ?>
+          <article class="claim-card">
+            <h3><?= e($match['item_name']) ?></h3>
+            <p><strong><?= e($match['match_strength']) ?> match (<?= (int)$match['match_score'] ?>/4)</strong></p>
+            <form method="post" action="" onsubmit="return confirm('Confirm that you received this item?');">
+              <?= csrf_field() ?>
+              <input type="hidden" name="action" value="confirm_lost_received">
+              <input type="hidden" name="lost_item_id" value="<?= (int)$match['item_id'] ?>">
+              <button type="submit" class="btn">Confirm received</button>
+            </form>
+          </article>
+        <?php endforeach; ?>
+      </div>
+    </section>
+  <?php endif; ?>
 </section>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
