@@ -3,7 +3,7 @@
 require_once __DIR__ . '/../includes/authCheck.php';
 require_admin();
 
-$statuses = ['open', 'claim_pending', 'claimed', 'returned', 'unclaimed'];
+$statuses = ['open', 'claim_pending', 'claimed', 'unclaimed'];
 $types    = ['lost', 'found'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -85,7 +85,7 @@ include __DIR__ . '/../includes/header.php';
 
 <div class="table-wrap">
 <table class="admin-items-table">
-    <thead><tr><th>ID</th><th>Photo</th><th>Item</th><th>Type</th><th>Reported by</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+    <thead><tr><th>ID</th><th>Photo</th><th>Item</th><th>Type</th><th>Reported by</th><th>Date lost/found</th><th>Status</th><th>Actions</th></tr></thead>
     <tbody>
     <?php if (!$items): ?>
         <tr><td colspan="8">No items match these filters.</td></tr>
