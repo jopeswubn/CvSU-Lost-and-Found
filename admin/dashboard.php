@@ -8,7 +8,7 @@ $stats = $conn->query("
     SELECT COUNT(*) AS total_items,
            COALESCE(SUM(report_type = 'lost'), 0)  AS lost_count,
            COALESCE(SUM(report_type = 'found'), 0) AS found_count,
-           COALESCE(SUM(status IN ('claimed','returned')), 0) AS recovered_count
+           COALESCE(SUM(status = 'claimed'), 0) AS recovered_count
     FROM items")->fetch_assoc();
 
 
@@ -39,7 +39,7 @@ $top_locations = $conn->query("
     LIMIT 5")->fetch_all(MYSQLI_ASSOC);
 
 
-$by_status = ['open' => 0, 'claim_pending' => 0, 'claimed' => 0, 'returned' => 0, 'unclaimed' => 0];
+$by_status = ['open' => 0, 'claim_pending' => 0, 'claimed' => 0, 'unclaimed' => 0];
 $res = $conn->query("SELECT status, COUNT(*) AS n FROM items GROUP BY status");
 while ($row = $res->fetch_assoc()) {
     $by_status[$row['status']] = (int)$row['n'];
