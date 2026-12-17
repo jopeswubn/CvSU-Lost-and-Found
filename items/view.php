@@ -1,11 +1,11 @@
 <?php
-require_once __DIR__ . '/../includes/auth_check.php';
-require_once __DIR__ . '/../includes/report_helpers.php';
+require_once __DIR__ . '/../includes/authCheck.php';
+require_once __DIR__ . '/../includes/reportHelpers.php';
 // Public page: guests may view items.
 
 $id = (int)($_GET['id'] ?? 0);
 $stmt = $conn->prepare(
-    "SELECT i.*, c.category_name, l.location_name, l.zone, u.full_name
+    "SELECT i.*, c.category_name, l.location_name, u.full_name
        FROM items i
        LEFT JOIN categories c ON c.category_id = i.category_id
        LEFT JOIN locations  l ON l.location_id = i.location_id
@@ -35,10 +35,23 @@ $can_delete = $is_owner || $is_admin_user;
 $can_claim = $logged_in && $is_found && !$is_owner && in_array($status, ['open', 'claim_pending'], true);
 
 $page_title = $item['item_name'];
+$back_url = BASE_URL . '/items/search.php';
+$referer = $_SERVER['HTTP_REFERER'] ?? '';
+$referer_parts = parse_url($referer);
+$request_host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+$referer_host = strtolower((string)($referer_parts['host'] ?? $request_host));
+$referer_path = rawurldecode($referer_parts['path'] ?? '');
+$base_path = rtrim(BASE_URL, '/');
+// Accept only a same-app referrer so the back link cannot send users off-site.
+$same_app = $referer_host === $request_host
+    && ($base_path === '' || strpos($referer_path, $base_path . '/') === 0);
+if ($same_app && $referer_path !== BASE_URL . '/items/view.php') {
+    $back_url = $referer_path . (!empty($referer_parts['query']) ? '?' . $referer_parts['query'] : '');
+}
 include __DIR__ . '/../includes/header.php';
 ?>
 <section class="item-detail">
-  <p><a href="<?= e(BASE_URL) ?>/items/search.php">&larr; Back to browse</a></p>
+  <p><a href="<?= e($back_url) ?>">&larr; Back</a></p>
 
   <div class="detail-grid">
     <div class="detail-photo">
@@ -55,7 +68,7 @@ include __DIR__ . '/../includes/header.php';
       <dl class="detail-list">
         <dt>Category</dt><dd><?= e($item['category_name'] ?? '-') ?></dd>
         <dt><?= $is_found ? 'Found at' : 'Lost at' ?></dt>
-        <dd><?= e($item['location_name'] ?? '-') ?><?= !empty($item['zone']) ? ' (' . e($item['zone']) . ')' : '' ?></dd>
+        <dd><?= e($item['location_name'] ?? '-') ?></dd>
         <dt><?= $is_found ? 'Date found' : 'Date lost' ?></dt><dd><?= e(rpt_format_dt($item['date_time'])) ?></dd>
         <?php if (!empty($item['item_color'])): ?><dt>Color</dt><dd><?= e($item['item_color']) ?></dd><?php endif; ?>
         <?php if ($is_found): ?>
@@ -80,7 +93,7 @@ include __DIR__ . '/../includes/header.php';
 
       <div class="detail-actions">
         <?php if ($can_claim): ?>
-          <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/claims/submit_claim.php?item_id=<?= (int)$item['item_id'] ?>">Claim this item</a>
+          <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/claims/submitClaim.php?item_id=<?= (int)$item['item_id'] ?>">Claim this item</a>
         <?php elseif (!$logged_in && $is_found && in_array($status, ['open', 'claim_pending'], true)): ?>
           <a class="btn btn-primary" href="<?= e(BASE_URL) ?>/auth/login.php">Log in to claim this item</a>
         <?php endif; ?>
