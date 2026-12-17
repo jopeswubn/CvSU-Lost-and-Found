@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 17, 2026 at 03:37 PM
+-- Generation Time: Dec 17, 2026 at 04:08 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -82,16 +82,16 @@ CREATE TABLE `claims` (
 INSERT INTO `claims` (`claim_id`, `item_id`, `claimant_id`, `reviewed_by`, `proof_description`, `claim_status`, `admin_remarks`, `submitted_at`, `resolved_at`, `proof_photo`, `proof_photo_description`) VALUES
 (1, 5, 3, 5, 'That usb is mine 👍👍👍', 'rejected', 'Another claim for this item was verified.', '2026-12-17 17:30:50', '2026-12-17 17:33:53', NULL, ''),
 (2, 5, 2, 5, '16gb flashdrive .........................', 'approved', NULL, '2026-12-17 17:33:19', '2026-12-17 17:33:53', NULL, 'flashdrive'),
-(3, 13, 8, NULL, 'Sample demonstration claim using proof/proof/ball.jfif (fictional data only).', 'pending', NULL, '2026-12-02 13:41:46', NULL, 'sample_9e6f8492e0d6bb2d_proof_ball_jfif.jpg', 'Sample proof image; all claim details are fictional.'),
-(4, 15, 4, NULL, 'Sample demonstration claim using proof/proof/cap prof.jfif (fictional data only).', 'pending', NULL, '2026-12-09 13:41:46', NULL, 'sample_c1d7ff80b5e41f85_proof_cap_prof_jfif.jpg', 'Sample proof image; all claim details are fictional.'),
-(5, 17, 4, NULL, 'Sample demonstration claim using proof/proof/cube proof.jpg (fictional data only).', 'pending', NULL, '2026-12-06 13:41:46', NULL, 'sample_3636964f55b210e4_proof_cube_proof_jpg.jpg', 'Sample proof image; all claim details are fictional.'),
-(6, 19, 5, NULL, 'Sample demonstration claim using proof/proof/gunting.jfif (fictional data only).', 'pending', NULL, '2026-12-10 13:41:46', NULL, 'sample_b4cf05417e65fff9_proof_gunting_jfif.jpg', 'Sample proof image; all claim details are fictional.'),
-(7, 20, 4, NULL, 'Sample demonstration claim using proof/proof/id prof.jfif (fictional data only).', 'pending', NULL, '2026-12-08 13:41:46', NULL, 'sample_a977e37c01ff49bb_proof_id_prof_jfif.jpg', 'Sample proof image; all claim details are fictional.'),
-(8, 21, 4, NULL, 'Sample demonstration claim using proof/proof/jacket_proof.png (fictional data only).', 'pending', NULL, '2026-12-05 13:41:46', NULL, 'sample_0dc5e01294e64dde_proof_jacket_proof_png.png', 'Sample proof image; all claim details are fictional.'),
-(9, 22, 6, 1, 'Sample demonstration claim using proof/proof/key prof.jfif (fictional data only).', 'approved', 'Sample approved claim for workflow demonstration.', '2026-12-03 13:41:46', '2026-12-04 13:41:46', 'sample_ce8240bbf2fe36a8_proof_key_prof_jfif.jpg', 'Sample proof image; all claim details are fictional.'),
-(10, 23, 7, 1, 'Sample demonstration claim using proof/proof/money prof.jfif (fictional data only).', 'approved', 'Sample approved claim for workflow demonstration.', '2026-12-04 13:41:46', '2026-12-05 13:41:46', 'sample_1e7bab61d20a7e05_proof_money_prof_jfif.jpg', 'Sample proof image; all claim details are fictional.'),
-(11, 29, 6, 1, 'Sample demonstration claim using proof/proof/umbrella prof.jfif (fictional data only).', 'rejected', 'Sample rejected claim for workflow demonstration.', '2026-12-12 13:41:46', '2026-12-13 13:41:46', 'sample_914bee1573292564_proof_umbrella_prof_jfif.jpg', 'Sample proof image; all claim details are fictional.'),
-(12, 31, 6, 1, 'Sample demonstration claim using proof/proof/watch_proof.heic (fictional data only).', 'rejected', 'Sample rejected claim for workflow demonstration.', '2026-12-12 13:41:46', '2026-12-13 13:41:46', 'sample_a187afcac588b659_proof_watch_proof_heic.jpg', 'Sample proof image; all claim details are fictional.');
+(3, 13, 8, NULL, 'kulang sa hangin yung bola', 'pending', NULL, '2026-12-02 13:41:46', NULL, 'sample_9e6f8492e0d6bb2d_proof_ball_jfif.jpg', ''),
+(4, 15, 4, NULL, '.... --- .-- / - --- / -- .- -.- . / .--. .. --.. --.. .-', 'pending', NULL, '2026-12-09 13:41:46', NULL, 'sample_c1d7ff80b5e41f85_proof_cap_prof_jfif.jpg', '-.-- . ...'),
+(5, 17, 4, NULL, '-.-- . ...', 'pending', NULL, '2026-12-06 13:41:46', NULL, 'sample_3636964f55b210e4_proof_cube_proof_jpg.jpg', NULL),
+(6, 19, 5, NULL, 'black sciccors. naiwan ko 👍', 'pending', NULL, '2026-12-10 13:41:46', NULL, 'sample_b4cf05417e65fff9_proof_gunting_jfif.jpg', NULL),
+(7, 20, 4, NULL, 'my id eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', 'pending', NULL, '2026-12-08 13:41:46', NULL, 'sample_a977e37c01ff49bb_proof_id_prof_jfif.jpg', NULL),
+(8, 21, 5, NULL, 'my... precious... jacket...', 'pending', NULL, '2026-12-05 13:41:46', NULL, 'sample_0dc5e01294e64dde_proof_jacket_proof_png.png', 'MY JACKET'),
+(9, 22, 6, 1, 'susi para sa Yamashita gold treasure', 'approved', '😧😧😧', '2026-12-03 13:41:46', '2026-12-04 13:41:46', 'sample_ce8240bbf2fe36a8_proof_key_prof_jfif.jpg', ''),
+(10, 23, 7, 1, 'nawalan ako ng 50. pang scatter ko pa yan', 'approved', 'Wag', '2026-12-04 13:41:46', '2026-12-05 13:41:46', 'sample_1e7bab61d20a7e05_proof_money_prof_jfif.jpg', 'pic ng wallet ko na may 50'),
+(11, 29, 6, 1, 'mine mine mine', 'rejected', 'fake photo proof', '2026-12-12 13:41:46', '2026-12-13 13:41:46', 'sample_914bee1573292564_proof_umbrella_prof_jfif.jpg', ''),
+(12, 31, 6, 1, 'mine mine mine 🙃🙃🙃', 'rejected', 'Not enough proof', '2026-12-12 13:41:46', '2026-12-13 13:41:46', NULL, '');
 
 -- --------------------------------------------------------
 
@@ -247,7 +247,9 @@ INSERT INTO `logs` (`log_id`, `user_id`, `action`, `details`, `created_at`) VALU
 (41, 3, 'item_edited', 'Item #20 edited', '2026-12-17 21:43:43'),
 (42, 3, 'item_edited', 'Item #21 edited', '2026-12-17 21:45:17'),
 (43, 4, 'logout', '', '2026-12-17 22:31:50'),
-(44, 6, 'login', 'valenzuela@cvsu.edu.ph', '2026-12-17 22:32:07');
+(44, 6, 'login', 'valenzuela@cvsu.edu.ph', '2026-12-17 22:32:07'),
+(45, 5, 'logout', '', '2026-12-17 22:46:10'),
+(46, 4, 'login', 'feliciano@aol.com', '2026-12-17 22:46:23');
 
 -- --------------------------------------------------------
 
@@ -398,7 +400,7 @@ ALTER TABLE `locations`
 -- AUTO_INCREMENT for table `logs`
 --
 ALTER TABLE `logs`
-  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=45;
+  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=47;
 
 --
 -- AUTO_INCREMENT for table `notifications`
