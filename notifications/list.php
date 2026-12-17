@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('/notifications/list.php');
 }
 
-$stmt = $conn->prepare("SELECT n.notification_id, n.message, n.is_read, n.created_at, c.item_id
+$stmt = $conn->prepare("SELECT n.notification_id, n.message, n.is_read, n.created_at, COALESCE(n.item_id, c.item_id) AS item_id
     FROM notifications n
     LEFT JOIN claims c ON c.claim_id = n.claim_id
     WHERE n.user_id = ?
