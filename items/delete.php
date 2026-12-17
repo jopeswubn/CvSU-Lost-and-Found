@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../includes/auth_check.php';
-require_once __DIR__ . '/../includes/report_helpers.php';
+require_once __DIR__ . '/../includes/authCheck.php';
+require_once __DIR__ . '/../includes/reportHelpers.php';
 require_login();
 
 // POST only: opening this URL directly (or via <img>/<a>) changes nothing.
@@ -32,16 +32,18 @@ if ((int)$row['user_id'] !== $uid && !is_admin()) {
 
 try {
     $conn->begin_transaction();
+    $claim_photos = [];
 
-    // Remove the item's claims first (ignored if the claims table has ON DELETE CASCADE
-    // or has not been created yet by the claims module).
-    try {
-        $c = $conn->prepare("DELETE FROM claims WHERE item_id = ?");
-        $c->bind_param('i', $id);
-        $c->execute();
-        $c->close();
-    } catch (mysqli_sql_exception $ignored) {
-    }
+    $claims = $conn->prepare('SELECT proof_photo FROM claims WHERE item_id = ?');
+    $claims->bind_param('i', $id);
+    $claims->execute();
+    $claim_photos = array_column($claims->get_result()->fetch_all(MYSQLI_ASSOC), 'proof_photo');
+    $claims->close();
+
+    $delete_claims = $conn->prepare('DELETE FROM claims WHERE item_id = ?');
+    $delete_claims->bind_param('i', $id);
+    $delete_claims->execute();
+    $delete_claims->close();
 
     $d = $conn->prepare("DELETE FROM items WHERE item_id = ?");
     $d->bind_param('i', $id);
@@ -56,6 +58,9 @@ try {
 }
 
 rpt_delete_photo($row['photo_path']);                    // only after the DB delete succeeded
+foreach ($claim_photos as $claim_photo) {
+    rpt_delete_photo($claim_photo);
+}
 rpt_log('item_deleted', "Item #$id deleted: " . $row['item_name']);
 rpt_flash('success', 'The report was deleted.');
 redirect($return);
