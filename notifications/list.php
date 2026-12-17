@@ -1,6 +1,6 @@
 <?php
 // notifications/list.php - list notifications, mark one / all as read
-require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/authCheck.php';
 require_login();
 
 $uid = (int)$_SESSION['user_id'];

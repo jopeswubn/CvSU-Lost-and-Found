@@ -1,5 +1,4 @@
 <?php
-// Usage: render_pagination($page, $totalPages, $_GET);
 function render_pagination(int $page, int $pages, array $params = []) {
     if ($pages <= 1) return;
     unset($params['page']);

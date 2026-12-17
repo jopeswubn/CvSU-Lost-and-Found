@@ -1,8 +1,7 @@
 <?php
-// items/search.php : search, filter, sort and paginate items (self-contained)
-// Written for PDO: config/db.php defines $pdo as a compatibility connection.
 
-require_once __DIR__ . '/../includes/auth_check.php';
+
+require_once __DIR__ . '/../includes/authCheck.php';
 require_once __DIR__ . '/../config/db.php';
 
 // Fallback so this page runs even if nobody has defined e() yet
@@ -10,7 +9,7 @@ if (!function_exists('e')) {
     function e(?string $s): string { return htmlspecialchars($s ?? '', ENT_QUOTES, 'UTF-8'); }
 }
 
-/* ---------- settings ---------- */
+
 const SEARCH_PER_PAGE = 12;
 const SEARCH_STATUSES = ['open', 'claim_pending', 'claimed', 'returned', 'unclaimed'];
 const SEARCH_SORTS = [
@@ -19,7 +18,6 @@ const SEARCH_SORTS = [
     'name'   => 'i.item_name ASC, i.item_id ASC',
 ];
 
-/* ---------- helpers (all prefixed "search" so they can't clash with teammates' functions) ---------- */
 
 /** One query-string value as a trimmed string (ignores ?q[]=x tricks). */
 function searchInput(array $in, string $key): string {
@@ -59,7 +57,6 @@ function searchWhere(array $f): array {
     $where  = [];
     $params = [];
 
-    // Keyword: every word must appear in the name, description or identifying marks
     if ($f['q'] !== '') {
         $words = preg_split('/\s+/', $f['q'], -1, PREG_SPLIT_NO_EMPTY);
         foreach (array_slice($words, 0, 5) as $w) {
@@ -124,7 +121,7 @@ function searchRun(PDO $pdo, array $f, int $page = 1, int $perPage = SEARCH_PER_
 
 /** One item card. Assumes photo_path is a file name inside uploads/. */
 function searchRenderCard(array $it): void {
-    $photo  = !empty($it['photo_path']) ? '../uploads/' . ltrim($it['photo_path'], '/') : BASE_URL . '/assets/images/placeholder.svg?v=20261216';
+    $photo  = photo_url($it['photo_path'] ?? null);
     $type   = ($it['report_type'] ?? '') === 'found' ? 'found' : 'lost';
     $status = $it['status'] ?? '';
     $date   = !empty($it['date_time']) ? date('M j, Y', strtotime($it['date_time'])) : '';
@@ -132,7 +129,7 @@ function searchRenderCard(array $it): void {
     ?>
     <article class="item-card">
       <a class="item-card-link" href="view.php?id=<?= (int)$it['item_id'] ?>">
-        <img src="<?= e($photo) ?>" alt="<?= e($it['item_name'] ?? 'Item photo') ?>" loading="lazy">
+        <img class="zoomable-image" src="<?= e($photo) ?>" alt="<?= e($it['item_name'] ?? 'Item photo') ?>" loading="lazy">
         <div class="item-card-body">
           <span class="badge badge-<?= e($type) ?>"><?= e(ucfirst($type)) ?></span>
           <?php if ($status !== ''): ?>
@@ -176,7 +173,7 @@ function searchRenderPagination(int $page, int $pages, array $query): void {
     echo '</nav>';
 }
 
-/* ---------- page logic ---------- */
+
 $filters = searchFilters($_GET);
 $page    = (isset($_GET['page']) && is_string($_GET['page'])) ? (int)$_GET['page'] : 1;
 $result  = searchRun($pdo, $filters, $page);

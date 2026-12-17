@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../includes/auth_check.php';
-require_once __DIR__ . '/../includes/report_helpers.php';
+require_once __DIR__ . '/../includes/authCheck.php';
+require_once __DIR__ . '/../includes/reportHelpers.php';
 require_login();
 
 $user_id = (int)$_SESSION['user_id'];
@@ -113,6 +113,6 @@ $item_id = $id;
 ?>
 <section class="form-card">
   <h1><?= e($page_title) ?></h1>
-  <?php include __DIR__ . '/../includes/item_form.php'; ?>
+  <?php include __DIR__ . '/../includes/itemForm.php'; ?>
 </section>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
