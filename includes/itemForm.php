@@ -7,7 +7,7 @@ $form_action = $form_action ?? '';
 $submit_label = $submit_label ?? 'Submit Report';
 $cancel_url = $cancel_url ?? BASE_URL . '/items/search.php';
 $existing_photo = $existing_photo ?? null;
-$show_photo = $type === 'found' || $existing_photo || $submit_label === 'Save Changes';
+$show_photo = in_array($type, ['lost', 'found'], true) || $existing_photo || $submit_label === 'Save Changes';
 $colorOptions = rpt_color_options();
 $savedColor = $old['item_color'] ?? '';
 $colorChoice = in_array($savedColor, $colorOptions, true) ? $savedColor : ($savedColor === '' ? '' : 'other');
@@ -119,7 +119,7 @@ $customColor = $old['item_color_other'] ?? ($colorChoice === 'other' ? $savedCol
     <div class="form-group">
       <label for="photo">Photo (optional)</label>
       <?php if ($existing_photo): ?><p class="muted">Current photo: <?= e(basename($existing_photo)) ?></p><?php endif; ?>
-      <input id="photo" name="photo" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+      <input id="photo" name="photo" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif">
       <?php if (isset($errors['photo'])): ?><small class="field-error"><?= e($errors['photo']) ?></small><?php endif; ?>
     </div>
   <?php endif; ?>
