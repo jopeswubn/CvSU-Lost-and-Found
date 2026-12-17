@@ -153,3 +153,107 @@ function rpt_photo_upload($fieldName, array &$errors) {
 function rpt_log($action, $details) {
     log_action($GLOBALS['conn'], $_SESSION['user_id'], $action, $details);
 }
+function rpt_match_value($value) {
+    return mb_strtolower(trim((string)$value), 'UTF-8');
+}
+function rpt_item_match_score(array $first, array $second): int {
+    if (rpt_match_value($first['category_name'] ?? '') === ''
+        || rpt_match_value($first['category_name'] ?? '') !== rpt_match_value($second['category_name'] ?? '')) {
+        return 0;
+    }
+
+    $score = 1;
+    if (rpt_match_value($first['location_name'] ?? '') !== ''
+        && rpt_match_value($first['location_name'] ?? '') === rpt_match_value($second['location_name'] ?? '')) {
+        $score++;
+    }
+    if (rpt_match_value($first['item_color'] ?? '') !== ''
+        && rpt_match_value($first['item_color'] ?? '') === rpt_match_value($second['item_color'] ?? '')) {
+        $score++;
+    }
+    if (substr((string)($first['item_date'] ?? ''), 0, 10) !== ''
+        && substr((string)($first['item_date'] ?? ''), 0, 10) === substr((string)($second['item_date'] ?? ''), 0, 10)) {
+        $score++;
+    }
+
+    return $score >= 2 ? $score : 0;
+}
+function rpt_match_strength(int $score): string {
+    if ($score >= 4) return 'Very strong';
+    if ($score === 3) return 'Strong';
+    return 'Possible';
+}
+function rpt_finder_confirmation_message(int $foundItemId, int $lostItemId): string {
+    return 'A finder confirmed found report #' . $foundItemId . ' for your lost report #' . $lostItemId . '.';
+}
+function rpt_has_finder_confirmation(mysqli $conn, int $foundItemId, int $lostItemId, int $lostOwnerId): bool {
+    $message = rpt_finder_confirmation_message($foundItemId, $lostItemId);
+    $stmt = $conn->prepare("SELECT notification_id FROM notifications
+                             WHERE user_id = ? AND item_id = ? AND claim_id IS NULL AND message = ?
+                             LIMIT 1");
+    $stmt->bind_param('iis', $lostOwnerId, $foundItemId, $message);
+    $stmt->execute();
+    $confirmed = (bool)$stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    return $confirmed;
+}
+function rpt_find_item_matches(mysqli $conn, int $itemId): array {
+    $stmt = $conn->prepare("SELECT i.item_id, i.user_id, i.report_type, i.item_name, i.item_color, i.status,
+                                   DATE(i.date_time) AS item_date, c.category_name, l.location_name
+                              FROM items i
+                              JOIN categories c ON c.category_id = i.category_id
+                              JOIN locations l ON l.location_id = i.location_id
+                             WHERE i.item_id = ?");
+    $stmt->bind_param('i', $itemId);
+    $stmt->execute();
+    $item = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$item) return [];
+
+    $oppositeType = $item['report_type'] === 'lost' ? 'found' : 'lost';
+    $stmt = $conn->prepare("SELECT i.item_id, i.user_id, i.report_type, i.item_name, i.item_color, i.status,
+                                   DATE(i.date_time) AS item_date, c.category_name, l.location_name
+                              FROM items i
+                              JOIN categories c ON c.category_id = i.category_id
+                              JOIN locations l ON l.location_id = i.location_id
+                             WHERE i.report_type = ?
+                               AND i.user_id <> ?
+                               AND i.status <> 'claimed'
+                               AND LOWER(TRIM(c.category_name)) = LOWER(TRIM(?))");
+    $stmt->bind_param('sis', $oppositeType, $item['user_id'], $item['category_name']);
+    $stmt->execute();
+    $candidates = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+
+    $matches = [];
+    foreach ($candidates as $candidate) {
+        $score = rpt_item_match_score($item, $candidate);
+        if ($score < 2) continue;
+        $candidate['match_score'] = $score;
+        $candidate['match_strength'] = rpt_match_strength($score);
+        $matches[] = $candidate;
+    }
+    usort($matches, function ($first, $second) {
+        return $second['match_score'] <=> $first['match_score']
+            ?: $second['item_id'] <=> $first['item_id'];
+    });
+    return $matches;
+}
+function rpt_notify_item_matches(mysqli $conn, int $itemId): void {
+    $stmt = $conn->prepare("SELECT user_id, report_type FROM items WHERE item_id = ?");
+    $stmt->bind_param('i', $itemId);
+    $stmt->execute();
+    $item = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$item) return;
+
+    foreach (rpt_find_item_matches($conn, $itemId) as $match) {
+        $lostId = $item['report_type'] === 'lost' ? $itemId : (int)$match['item_id'];
+        $foundId = $item['report_type'] === 'found' ? $itemId : (int)$match['item_id'];
+        $message = $match['match_strength'] . ' match (' . $match['match_score'] . '/4): lost report #'
+            . $lostId . ' and found report #' . $foundId . '.';
+
+        add_notification($conn, (int)$item['user_id'], null, $message, $foundId);
+        add_notification($conn, (int)$match['user_id'], null, $message, $foundId);
+    }
+}
