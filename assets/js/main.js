@@ -7,7 +7,11 @@ document.addEventListener('click', function (ev) {
 var themeToggle = document.getElementById('theme-toggle');
 function syncThemeToggle() {
     if (!themeToggle) return;
-    themeToggle.textContent = document.documentElement.dataset.theme === 'dark' ? 'Use light theme' : 'Use dark theme';
+    var isDark = document.documentElement.dataset.theme === 'dark';
+    var label = themeToggle.querySelector('span');
+    var icon = themeToggle.querySelector('img');
+    if (label) label.textContent = isDark ? 'Light theme' : 'Dark theme';
+    if (icon) icon.src = icon.src.replace(/(?:dark|light)ThemeIcon\.png(?:\?.*)?$/i, isDark ? 'lightThemeIcon.png' : 'darkThemeIcon.png');
 }
 if (themeToggle) {
     syncThemeToggle();
@@ -102,4 +106,56 @@ document.querySelectorAll('select[data-other-target]').forEach(function (select)
     }
     select.addEventListener('change', updateOtherField);
     updateOtherField();
+});
+
+var imageViewer = document.createElement('dialog');
+imageViewer.className = 'image-viewer';
+imageViewer.setAttribute('aria-label', 'Image viewer');
+var viewerImage = document.createElement('img');
+var viewerControls = document.createElement('div');
+viewerControls.className = 'image-viewer-controls';
+var zoomOutButton = document.createElement('button');
+zoomOutButton.type = 'button';
+zoomOutButton.textContent = '−';
+zoomOutButton.setAttribute('aria-label', 'Zoom out');
+var zoomInButton = document.createElement('button');
+zoomInButton.type = 'button';
+zoomInButton.textContent = '+';
+zoomInButton.setAttribute('aria-label', 'Zoom in');
+var closeViewerButton = document.createElement('button');
+closeViewerButton.type = 'button';
+closeViewerButton.textContent = 'Close';
+viewerControls.append(zoomOutButton, zoomInButton, closeViewerButton);
+imageViewer.append(viewerImage, viewerControls);
+document.body.appendChild(imageViewer);
+
+var imageZoom = 1;
+// Reuse one dialog and keep zoom changes within a usable range.
+function updateImageZoom() {
+    viewerImage.style.transform = 'scale(' + imageZoom + ')';
+}
+zoomOutButton.addEventListener('click', function () {
+    imageZoom = Math.max(.5, imageZoom - .25);
+    updateImageZoom();
+});
+zoomInButton.addEventListener('click', function () {
+    imageZoom = Math.min(3, imageZoom + .25);
+    updateImageZoom();
+});
+closeViewerButton.addEventListener('click', function () {
+    imageViewer.close();
+});
+imageViewer.addEventListener('click', function (event) {
+    if (event.target === imageViewer) imageViewer.close();
+});
+document.addEventListener('click', function (event) {
+    if (!(event.target instanceof Element)) return;
+    var clickedImage = event.target.closest('.zoomable-image, .detail-img, .item-card img');
+    if (!clickedImage) return;
+    event.preventDefault();
+    viewerImage.src = clickedImage.currentSrc || clickedImage.src;
+    viewerImage.alt = clickedImage.alt || 'Expanded image';
+    imageZoom = 1;
+    updateImageZoom();
+    imageViewer.showModal();
 });
