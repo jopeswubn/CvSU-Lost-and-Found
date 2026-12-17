@@ -1,11 +1,10 @@
 <?php
-require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/authCheck.php';
 require_admin();
 
 $errors = [];
 $oldCategory = '';
 $oldLocation = '';
-$oldZone = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -35,28 +34,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($action === 'add_location') {
         $oldLocation = trim((string)($_POST['location_name'] ?? ''));
-        $oldZone = trim((string)($_POST['zone'] ?? ''));
         if ($oldLocation === '' || mb_strlen($oldLocation) > 100) {
             $errors['location_name'] = 'Enter a location name of 1 to 100 characters.';
         }
-        if ($oldZone === '' || mb_strlen($oldZone) > 50) {
-            $errors['zone'] = 'Enter a zone of 1 to 50 characters.';
-        }
         if (!$errors) {
-            $stmt = $conn->prepare('SELECT location_id FROM locations WHERE location_name = ? AND zone = ?');
-            $stmt->bind_param('ss', $oldLocation, $oldZone);
+            $stmt = $conn->prepare('SELECT location_id FROM locations WHERE location_name = ?');
+            $stmt->bind_param('s', $oldLocation);
             $stmt->execute();
             $exists = $stmt->get_result()->fetch_assoc();
             $stmt->close();
             if ($exists) {
-                $errors['location_name'] = 'That location already exists in this zone.';
+                $errors['location_name'] = 'That location already exists.';
             } else {
-                $stmt = $conn->prepare('INSERT INTO locations (location_name, zone) VALUES (?, ?)');
-                $stmt->bind_param('ss', $oldLocation, $oldZone);
+                $stmt = $conn->prepare('INSERT INTO locations (location_name) VALUES (?)');
+                $stmt->bind_param('s', $oldLocation);
                 $stmt->execute();
                 $stmt->close();
-                log_action($conn, (int)$_SESSION['user_id'], 'location_added', 'Added location: ' . $oldLocation . ' (' . $oldZone . ')');
-                set_flash('success', 'Location and zone added.');
+                log_action($conn, (int)$_SESSION['user_id'], 'location_added', 'Added location: ' . $oldLocation);
+                set_flash('success', 'Location added.');
                 redirect('admin/lookups.php');
             }
         }
@@ -67,12 +62,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $categories = $conn->query('SELECT category_id, category_name FROM categories ORDER BY category_name')->fetch_all(MYSQLI_ASSOC);
-$locations = $conn->query('SELECT location_id, location_name, zone FROM locations ORDER BY zone, location_name')->fetch_all(MYSQLI_ASSOC);
+$locations = $conn->query('SELECT location_id, location_name FROM locations ORDER BY location_name')->fetch_all(MYSQLI_ASSOC);
 $page_title = 'Categories and Locations';
 require_once __DIR__ . '/../includes/header.php';
-render_admin_nav('lookups');
 ?>
-<h1>Categories, locations, and zones</h1>
+<h1>Categories and locations</h1>
 <div class="lookup-grid">
   <section class="card lookup-card">
     <h2>Add a category</h2>
@@ -91,7 +85,7 @@ render_admin_nav('lookups');
   </section>
 
   <section class="card lookup-card">
-    <h2>Add a location and zone</h2>
+    <h2>Add a location</h2>
     <form method="post">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="add_location">
@@ -100,15 +94,10 @@ render_admin_nav('lookups');
         <input id="location_name" name="location_name" type="text" placeholder="e.g. Student Center" maxlength="100" value="<?= e($oldLocation) ?>" required>
         <?php if (isset($errors['location_name']) && isset($_POST['action']) && $_POST['action'] === 'add_location'): ?><small class="field-error"><?= e($errors['location_name']) ?></small><?php endif; ?>
       </div>
-      <div class="form-group">
-        <label for="zone">Zone</label>
-        <input id="zone" name="zone" type="text" placeholder="e.g. Academic" maxlength="50" value="<?= e($oldZone) ?>" required>
-        <?php if (isset($errors['zone'])): ?><small class="field-error"><?= e($errors['zone']) ?></small><?php endif; ?>
-      </div>
       <button type="submit">Add location</button>
     </form>
     <h3>Existing locations</h3>
-    <ul class="lookup-list"><?php foreach ($locations as $location): ?><li><?= e($location['location_name']) ?><?php if (!empty($location['zone'])): ?> <span class="muted">· <?= e($location['zone']) ?></span><?php endif; ?></li><?php endforeach; ?></ul>
+    <ul class="lookup-list"><?php foreach ($locations as $location): ?><li><?= e($location['location_name']) ?></li><?php endforeach; ?></ul>
   </section>
 </div>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
