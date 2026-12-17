@@ -51,31 +51,19 @@ function status_badge($status) {
     $status = (string)$status;
     return '<span class="badge status-' . e($status) . '">' . e(ucfirst(str_replace('_', ' ', $status))) . '</span>';
 }
-function render_admin_nav($active = '') {
-    $links = [
-        'dashboard' => 'Dashboard',
-        'items' => 'Items',
-        'claims' => 'Claims',
-        'users' => 'Users',
-        'logs' => 'Logs',
-        'lookups' => 'Categories & Locations',
-    ];
-    echo '<nav class="admin-nav btn-group">';
-    foreach ($links as $key => $label) {
-        $class = $key === $active ? 'btn' : 'btn btn-outline';
-        echo '<a class="' . $class . '" href="' . BASE_URL . '/admin/' . $key . '.php">' . e($label) . '</a>';
-    }
-    echo '</nav>';
+function photo_url(?string $file): string {
+    if (!$file) return BASE_URL . '/assets/images/photoPlaceholderIcon.svg';
+    return UPLOAD_URL . rawurlencode(basename($file));
 }
 function log_action(mysqli $conn, $userId, $action, $details = '') {
-    $stmt = $conn->prepare('INSERT INTO audit_logs (user_id, action, details, created_at) VALUES (?, ?, ?, NOW())');
+    $stmt = $conn->prepare('INSERT INTO logs (user_id, action, details, created_at) VALUES (?, ?, ?, NOW())');
     $stmt->bind_param('iss', $userId, $action, $details);
     $stmt->execute();
     $stmt->close();
 }
 function load_lookups(mysqli $conn) {
     $categories = $conn->query('SELECT category_id, category_name FROM categories ORDER BY category_name')->fetch_all(MYSQLI_ASSOC);
-    $locations = $conn->query('SELECT location_id, location_name, zone FROM locations ORDER BY location_name')->fetch_all(MYSQLI_ASSOC);
+    $locations = $conn->query('SELECT location_id, location_name FROM locations ORDER BY location_name')->fetch_all(MYSQLI_ASSOC);
     return [$categories, $locations];
 }
 function id_exists(array $rows, string $key, $value) {
