@@ -77,7 +77,7 @@ folder name in the URL.
 
 ## Authors | BSIT 2-5
 
-| Name | github Username |
+| Name | github |
 | --- | --- |
 | Adriel Luis H. Roncal | Ramen Nagi |
 | Aeithan Artim P. Feliciano | tan |
