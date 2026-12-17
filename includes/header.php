@@ -23,7 +23,7 @@ $admin_navigation_items = [];
 if (is_logged_in()) {
     $navigation_items[] = ['items/reportLost.php', 'Report lost', 'reportIcon.png'];
     $navigation_items[] = ['items/reportFound.php', 'Report found', 'reportIcon.png'];
-    $navigation_items[] = ['claims/myClaims.php', 'My claims', 'claimsToReviewIcon.png'];
+    $navigation_items[] = ['claims/myClaims.php', 'My claims', 'claimsIcon.png'];
     $navigation_items[] = ['claims/review.php', 'Claims to review', 'claimsToReviewIcon.png'];
     if (is_admin()) {
         $admin_navigation_items = [
