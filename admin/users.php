@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/authCheck.php';
 require_admin();
 
 $me = (int)$_SESSION['user_id'];
@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->bind_param('si', $new_role, $target);
         $stmt->execute();
         $stmt->close();
-        log_action('role_changed', "User #$target ({$user['full_name']}): {$user['role']} -> $new_role");
+        log_action($conn, $me, 'role_changed', "User #$target ({$user['full_name']}): {$user['role']} -> $new_role");
         set_flash('success', 'Role updated.');
         redirect('admin/users.php');
     }
@@ -47,6 +47,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->bind_param('i', $target);
         $stmt->execute();
         $photos = array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'photo_path');
+        $stmt->close();
+        $stmt = $conn->prepare("SELECT proof_photo FROM claims
+            WHERE proof_photo IS NOT NULL
+              AND (claimant_id = ? OR item_id IN (SELECT item_id FROM items WHERE user_id = ?))");
+        $stmt->bind_param('ii', $target, $target);
+        $stmt->execute();
+        $proof_photos = array_column($stmt->get_result()->fetch_all(MYSQLI_ASSOC), 'proof_photo');
         $stmt->close();
 
         $run = function (string $sql) use ($conn, $target) {
@@ -77,7 +84,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         foreach ($photos as $p) { delete_photo($p); }
-        log_action('user_deleted', "Deleted user #$target ({$user['full_name']})");
+        foreach ($proof_photos as $proof_photo) { delete_photo($proof_photo); }
+        log_action($conn, $me, 'user_deleted', "Deleted user #$target ({$user['full_name']})");
         set_flash('success', 'User and all related records were deleted.');
         redirect('admin/users.php');
     }
@@ -95,11 +103,10 @@ $users = $conn->query("
 
 $page_title = 'Manage Users';
 include __DIR__ . '/../includes/header.php';
-render_admin_nav('users');
 ?>
 <h1>Users</h1>
 <div class="table-wrap">
-<table>
+<table class="admin-users-table">
     <thead><tr><th>ID</th><th>Name</th><th>E-mail</th><th>Reports</th><th>Claims</th><th>Role</th><th>Actions</th></tr></thead>
     <tbody>
     <?php foreach ($users as $u): $is_me = ((int)$u['user_id'] === $me); ?>
