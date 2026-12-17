@@ -11,8 +11,9 @@ if (!function_exists('e')) {
 
 
 const SEARCH_PER_PAGE = 12;
-const SEARCH_STATUSES = ['open', 'claim_pending', 'claimed', 'returned', 'unclaimed'];
+const SEARCH_STATUSES = ['open', 'claim_pending', 'claimed', 'unclaimed'];
 const SEARCH_SORTS = [
+    'sequence' => 'i.item_id DESC',
     'newest' => 'i.date_time DESC, i.item_id DESC',
     'oldest' => 'i.date_time ASC, i.item_id ASC',
     'name'   => 'i.item_name ASC, i.item_id ASC',
@@ -44,7 +45,7 @@ function searchFilters(array $in): array {
         'status'   => in_array($status, SEARCH_STATUSES, true) ? $status : '',
         'from'     => searchCleanDate(searchInput($in, 'from')),
         'to'       => searchCleanDate(searchInput($in, 'to')),
-        'sort'     => array_key_exists($sort, SEARCH_SORTS) ? $sort : 'newest',
+        'sort'     => array_key_exists($sort, SEARCH_SORTS) ? $sort : 'sequence',
     ];
     if ($f['from'] !== '' && $f['to'] !== '' && $f['from'] > $f['to']) {
         [$f['from'], $f['to']] = [$f['to'], $f['from']];   // backwards dates: swap
@@ -73,9 +74,6 @@ function searchWhere(array $f): array {
     if ($f['status'] !== '') {
         $where[]  = 'i.status = ?';
         $params[] = $f['status'];
-    } else {
-        // Default view hides finished cases. Delete this line to show everything.
-        $where[] = "i.status <> 'returned'";
     }
 
     // Date range on date_time. "to" includes the whole last day.
@@ -111,7 +109,7 @@ function searchRun(PDO $pdo, array $f, int $page = 1, int $perPage = SEARCH_PER_
          LEFT JOIN categories c ON c.category_id = i.category_id
          LEFT JOIN locations  l ON l.location_id = i.location_id
             $whereSql
-          ORDER BY $order
+          ORDER BY CASE WHEN i.status = 'claimed' THEN 1 ELSE 0 END, $order
              LIMIT $perPage OFFSET $offset";
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
