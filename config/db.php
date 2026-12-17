@@ -23,5 +23,5 @@ try {
     ]);
 } catch (Throwable $e) {
     http_response_code(500);
-    die('Database connection failed. Check config/db.php and import database/lostfound.sql');
+    die('Database connection failed. Check config/db.php and import database/lostfound_db.sql');
 }
