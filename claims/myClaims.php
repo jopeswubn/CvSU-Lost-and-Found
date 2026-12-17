@@ -2,6 +2,7 @@
 // Show and update the status of claims submitted by the current user.
 
 require_once __DIR__ . '/../includes/authCheck.php';
+require_once __DIR__ . '/../includes/reportHelpers.php';
 require_login();
 
 $user_id = (int)$_SESSION['user_id'];
@@ -29,11 +30,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($stmt->affected_rows !== 1) throw new RuntimeException('The item status changed before confirmation.');
         $stmt->close();
 
+        $claimed_lost_items = [];
+        foreach (rpt_find_item_matches($conn, (int)$claim['item_id']) as $match) {
+            $lost_item_id = (int)$match['item_id'];
+            if ((int)$match['user_id'] !== $user_id
+                || !rpt_has_finder_confirmation($conn, (int)$claim['item_id'], $lost_item_id, $user_id)) {
+                continue;
+            }
+
+            $stmt = $conn->prepare("UPDATE items SET status = 'claimed'
+                                     WHERE item_id = ? AND user_id = ? AND report_type = 'lost'
+                                       AND status <> 'claimed'");
+            $stmt->bind_param('ii', $lost_item_id, $user_id);
+            $stmt->execute();
+            if ($stmt->affected_rows === 1) $claimed_lost_items[] = $lost_item_id;
+            $stmt->close();
+        }
+
         add_notification($conn, (int)$claim['finder_id'], $claim_id,
             'The claimant confirmed receiving "' . $claim['item_name'] . '".');
-        log_action($conn, $user_id, 'claim_received', 'Confirmed receipt for claim #' . $claim_id . '.');
+        $log_details = 'Confirmed receipt for claim #' . $claim_id . '.';
+        if ($claimed_lost_items) {
+            $log_details .= ' Matching lost reports #' . implode(', #', $claimed_lost_items) . ' were marked claimed.';
+        }
+        log_action($conn, $user_id, 'claim_received', $log_details);
         $conn->commit();
-        set_flash('success', 'Receipt confirmed. The item is now marked as claimed.');
+        $message = 'Receipt confirmed. The item is now marked as claimed.';
+        if ($claimed_lost_items) $message .= ' Your matching lost report(s) were also marked as claimed.';
+        set_flash('success', $message);
     } catch (Throwable $ex) {
         $conn->rollback();
         error_log('claims/my_claims confirmation: ' . $ex->getMessage());
