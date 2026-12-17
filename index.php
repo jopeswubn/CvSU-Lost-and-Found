@@ -15,7 +15,7 @@ require __DIR__ . '/includes/header.php';
   <h1>Lost something? Found something?</h1>
   <p>Browse recent campus reports or submit a report to help reunite owners with their belongings.</p>
   <div class="btn-group">
-    <a class="btn" href="<?= BASE_URL ?>/items/report_lost.php">Report an item</a>
+    <a class="btn" href="<?= BASE_URL ?>/items/reportLost.php">Report an item</a>
     <a class="btn btn-outline" href="<?= BASE_URL ?>/items/search.php">Browse items</a>
   </div>
 </section>
@@ -30,10 +30,10 @@ require __DIR__ . '/includes/header.php';
   <?php else: ?>
     <div class="item-grid">
       <?php foreach ($homeItems as $item): ?>
-        <?php $photo = $item['photo_path'] ? BASE_URL . '/uploads/' . rawurlencode(basename($item['photo_path'])) : BASE_URL . '/assets/images/placeholder.svg?v=20261216'; ?>
+        <?php $photo = photo_url($item['photo_path'] ?? null); ?>
         <article class="item-card">
           <a class="item-card-link" href="<?= BASE_URL ?>/items/view.php?id=<?= (int)$item['item_id'] ?>">
-            <img src="<?= e($photo) ?>" alt="<?= e($item['item_name']) ?>" loading="lazy">
+            <img class="zoomable-image" src="<?= e($photo) ?>" alt="<?= e($item['item_name']) ?>" loading="lazy">
             <div class="item-card-body">
               <span class="badge badge-<?= e($item['report_type']) ?>"><?= e(ucfirst($item['report_type'])) ?></span>
               <span class="badge status-<?= e($item['status']) ?>"><?= e(ucfirst(str_replace('_', ' ', $item['status']))) ?></span>
