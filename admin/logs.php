@@ -1,7 +1,7 @@
 <?php
 // admin/logs.php - read-only audit log with keyword filter and pagination
 
-require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/authCheck.php';
 require_admin();
 
 $q        = trim($_GET['q'] ?? '');
@@ -18,7 +18,7 @@ if ($q !== '') {
     $params = [$like, $like, $like];
 }
 
-$stmt = $conn->prepare("SELECT COUNT(*) FROM audit_logs a LEFT JOIN users u ON u.user_id = a.user_id WHERE $where");
+$stmt = $conn->prepare("SELECT COUNT(*) FROM logs a LEFT JOIN users u ON u.user_id = a.user_id WHERE $where");
 if ($types !== '') {
     $stmt->bind_param($types, ...$params);
 }
@@ -32,7 +32,7 @@ $page   = min($page, $total_pages);
 $offset = ($page - 1) * $per_page;
 
 $stmt = $conn->prepare("SELECT a.*, u.full_name
-    FROM audit_logs a
+    FROM logs a
     LEFT JOIN users u ON u.user_id = a.user_id
     WHERE $where
     ORDER BY a.created_at DESC, a.log_id DESC
@@ -46,7 +46,6 @@ $stmt->close();
 
 $page_title = 'Audit Logs';
 require_once __DIR__ . '/../includes/header.php';
-render_admin_nav('logs');
 ?>
 <div class="section-head">
     <h1>Audit logs</h1>
