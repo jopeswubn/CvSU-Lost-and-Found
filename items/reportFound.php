@@ -94,6 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $new_id = $stmt->insert_id;
             $stmt->close();
 
+            rpt_notify_item_matches($conn, $new_id);
             log_action($conn, $user_id, 'report_found', 'Reported found item #' . $new_id . ' (' . $old['item_name'] . ').');
             $conn->commit();
             set_flash('success', 'Thank you! Your found item has been reported.');
