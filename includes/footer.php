@@ -1,7 +1,7 @@
 </main>
 <footer class="site-footer<?= !empty($is_auth_page) ? ' auth-footer' : '' ?>">
   <div class="container footer-content">
-    <span>&copy; <?= date('Y') ?> Lost and Found Management System.</span>
+    <span>&copy; <?= date('Y') ?> CvSU Lost and Found Management System.</span>
     <details class="footer-authors">
       <summary>Authors</summary>
       <div class="footer-authors-panel">
