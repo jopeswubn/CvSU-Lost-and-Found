@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../includes/auth_check.php';
+require_once __DIR__ . '/../includes/authCheck.php';
 require_admin();
 
 $statuses = ['open', 'claim_pending', 'claimed', 'returned', 'unclaimed'];
@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->bind_param('si', $new_status, $item_id);
         $stmt->execute();
         $stmt->close();
-        log_action('item_status_changed', "Item #$item_id '{$item['item_name']}': {$item['status']} -> $new_status");
+        log_action($conn, (int)$_SESSION['user_id'], 'item_status_changed', "Item #$item_id '{$item['item_name']}': {$item['status']} -> $new_status");
         set_flash('success', 'Item status updated.');
     }
    
@@ -49,7 +49,7 @@ $where = []; $params = []; $bind = '';
 if ($f_type !== '')   { $where[] = 'i.report_type = ?'; $params[] = $f_type;   $bind .= 's'; }
 if ($f_status !== '') { $where[] = 'i.status = ?';      $params[] = $f_status; $bind .= 's'; }
 
-$sql = "SELECT i.item_id, i.item_name, i.report_type, i.status, i.date_time, u.full_name
+$sql = "SELECT i.item_id, i.item_name, i.photo_path, i.report_type, i.status, i.date_time, u.full_name
         FROM items i JOIN users u ON u.user_id = i.user_id"
      . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
      . " ORDER BY i.item_id DESC";
@@ -61,7 +61,6 @@ $stmt->close();
 
 $page_title = 'Manage Items';
 include __DIR__ . '/../includes/header.php';
-render_admin_nav('items');
 ?>
 <h1>Items</h1>
 
@@ -79,21 +78,22 @@ render_admin_nav('items');
         <?php endforeach; ?>
     </select>
     <button type="submit" class="btn">Filter</button>
-    <a href="<?= BASE_URL ?>admin/items.php" class="btn btn-secondary">Reset</a>
+    <a href="<?= BASE_URL ?>/admin/items.php" class="btn btn-secondary">Reset</a>
 </form>
 
 <p><?= count($items) ?> item(s) found.</p>
 
 <div class="table-wrap">
-<table>
-    <thead><tr><th>ID</th><th>Item</th><th>Type</th><th>Reported by</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+<table class="admin-items-table">
+    <thead><tr><th>ID</th><th>Photo</th><th>Item</th><th>Type</th><th>Reported by</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
     <tbody>
     <?php if (!$items): ?>
-        <tr><td colspan="7">No items match these filters.</td></tr>
+        <tr><td colspan="8">No items match these filters.</td></tr>
     <?php else: foreach ($items as $it): ?>
         <tr>
             <td><?= (int)$it['item_id'] ?></td>
-            <td><a href="<?= BASE_URL ?>items/view.php?id=<?= (int)$it['item_id'] ?>"><?= e($it['item_name']) ?></a></td>
+            <td><img class="table-thumb zoomable-image" src="<?= e(photo_url($it['photo_path'])) ?>" alt="<?= e($it['item_name']) ?>"></td>
+            <td><a href="<?= BASE_URL ?>/items/view.php?id=<?= (int)$it['item_id'] ?>"><?= e($it['item_name']) ?></a></td>
             <td><?= e(ucfirst($it['report_type'])) ?></td>
             <td><?= e($it['full_name']) ?></td>
             <td><?= e(format_dt($it['date_time'])) ?></td>
@@ -111,7 +111,7 @@ render_admin_nav('items');
                 </form>
             </td>
             <td>
-                <form method="post" action="<?= BASE_URL ?>items/delete.php" class="inline-form"
+                <form method="post" action="<?= BASE_URL ?>/items/delete.php" class="inline-form"
                       data-confirm="Delete this item, its claims and its photo?">
                     <input type="hidden" name="item_id" value="<?= (int)$it['item_id'] ?>">
                     <input type="hidden" name="return_to" value="admin/items.php">
