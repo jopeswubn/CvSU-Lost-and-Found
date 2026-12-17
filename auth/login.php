@@ -32,7 +32,7 @@ $pageTitle = 'Login';
 include __DIR__ . '/../includes/header.php';
 ?>
 <div class="auth-box card">
-  <h2>Welcome back</h2>
+  <h2>Log in to CvSU Lost and Found</h2>
   <form method="post" data-validate novalidate>
     <?= csrf_field() ?>
     <div class="form-group">
