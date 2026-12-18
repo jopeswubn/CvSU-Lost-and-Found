@@ -60,7 +60,7 @@ require_once __DIR__ . '/../includes/header.php';
 <?php else: ?>
     <div class="table-wrap">
         <table>
-            <thead><tr><th>ID</th><th>When</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+            <thead><tr><th>ID</th><th>Datetime</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
             <tbody>
             <?php foreach ($logs as $log): ?>
                 <tr>
