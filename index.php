@@ -23,7 +23,7 @@ require __DIR__ . '/includes/header.php';
 <section class="recent-items">
   <div class="section-head">
     <h2>Recent Lost / Found Items</h2>
-    <a href="<?= BASE_URL ?>/items/search.php">Browse more items</a>
+    <a href="<?= BASE_URL ?>/items/search.php">Browse more items →</a>
   </div>
   <?php if (!$homeItems): ?>
     <div class="empty-state">No item reports have been posted yet.</div>
