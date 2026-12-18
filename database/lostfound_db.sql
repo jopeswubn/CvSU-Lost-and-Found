@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 17, 2026 at 04:08 PM
+-- Generation Time: Dec 18, 2026 at 10:09 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -249,7 +249,22 @@ INSERT INTO `logs` (`log_id`, `user_id`, `action`, `details`, `created_at`) VALU
 (43, 4, 'logout', '', '2026-12-17 22:31:50'),
 (44, 6, 'login', 'valenzuela@cvsu.edu.ph', '2026-12-17 22:32:07'),
 (45, 5, 'logout', '', '2026-12-17 22:46:10'),
-(46, 4, 'login', 'feliciano@aol.com', '2026-12-17 22:46:23');
+(46, 4, 'login', 'feliciano@aol.com', '2026-12-17 22:46:23'),
+(47, 1, 'login', 'selpo@yahoo.com', '2026-12-18 15:08:33'),
+(48, 5, 'login', 'fajutagana@gmail.com', '2026-12-18 15:35:41'),
+(49, 5, 'logout', '', '2026-12-18 15:35:45'),
+(50, 4, 'login', 'feliciano@aol.com', '2026-12-18 15:35:51'),
+(51, 1, 'logout', '', '2026-12-18 16:24:41'),
+(52, 1, 'login', 'selpo@yahoo.com', '2026-12-18 16:41:27'),
+(53, 1, 'logout', '', '2026-12-18 17:06:14'),
+(54, 9, 'register', 'user@cvsu.edu.ph', '2026-12-18 17:07:31'),
+(55, 10, 'register', 'admin@cvsu.edu.ph', '2026-12-18 17:07:54'),
+(56, 9, 'login', 'user@cvsu.edu.ph', '2026-12-18 17:08:02'),
+(57, 9, 'logout', '', '2026-12-18 17:08:17'),
+(58, 10, 'login', 'admin@cvsu.edu.ph', '2026-12-18 17:08:25'),
+(59, 10, 'logout', '', '2026-12-18 17:08:29'),
+(60, 1, 'login', 'selpo@yahoo.com', '2026-12-18 17:08:37'),
+(61, 1, 'role_changed', 'User #10 (Admin Account): user -> admin', '2026-12-18 17:08:43');
 
 -- --------------------------------------------------------
 
@@ -309,7 +324,9 @@ INSERT INTO `users` (`user_id`, `full_name`, `email`, `password_hash`, `role`, `
 (5, 'Quirksten Fajutagana', 'fajutagana@gmail.com', '$2y$10$1AlNCX5H0xxSaQvD83zZ.eaTreZ/EPwHcVmIbafyupcPBiV7YsF9.', 'user', '2026-12-17 16:40:40'),
 (6, 'Ralph Laurence Valenzuela', 'valenzuela@cvsu.edu.ph', '$2y$10$GTFV6bhlPm5XVLP1Vqerk.qMzqkqMvbfCNZj469l7Y0hCeNmdS4P6', 'user', '2026-12-17 16:43:30'),
 (7, 'Adriel Luis Roncal', 'roncal@aol.com', '$2y$10$fM/Ud1l3eL0ppjmqDOfiuu13IZxBcdZ5XzBsgUQspp98KE00VDCUi', 'user', '2026-12-17 16:56:02'),
-(8, 'Paul Gabriel Pagdanganan', 'pagdanganan@gmail.com', '$2y$10$cE8d8U.cNCHKjttp6qGIfe7nrdctYFjZtda8hPFlEuJmbmXhAbnRC', 'user', '2026-12-17 16:56:39');
+(8, 'Paul Gabriel Pagdanganan', 'pagdanganan@gmail.com', '$2y$10$cE8d8U.cNCHKjttp6qGIfe7nrdctYFjZtda8hPFlEuJmbmXhAbnRC', 'user', '2026-12-17 16:56:39'),
+(9, 'User Account', 'user@cvsu.edu.ph', '$2y$10$kSoAgJxyKSeCdi6aeZKEaO9CXeCToWzhLWEf1OM8lni7aJmkV4xNK', 'user', '2026-12-18 17:07:31'),
+(10, 'Admin Account', 'admin@cvsu.edu.ph', '$2y$10$xINPi/9EoY5yk5vgIDLAuuSKoQpZzyO10.s3aI4VS2UHqRyOI3Avu', 'admin', '2026-12-18 17:07:54');
 
 --
 -- Indexes for dumped tables
@@ -400,7 +417,7 @@ ALTER TABLE `locations`
 -- AUTO_INCREMENT for table `logs`
 --
 ALTER TABLE `logs`
-  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=47;
+  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=62;
 
 --
 -- AUTO_INCREMENT for table `notifications`
@@ -412,7 +429,7 @@ ALTER TABLE `notifications`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- Constraints for dumped tables
