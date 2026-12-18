@@ -54,7 +54,10 @@ if (is_logged_in()) {
 <body<?= $is_auth_page ? ' class="auth-page"' : '' ?>>
 <?php if (!$is_auth_page): ?>
 <aside class="app-sidebar">
-  <a class="brand" href="<?= $B ?>/index.php">CvSU Lost &amp; Found</a>
+  <a class="brand" href="<?= $B ?>/index.php">
+    <img src="<?= $B ?>/assets/images/cvsuLogo.png" alt="CvSU Logo" aria-hidden="true">
+    <span>CvSU Lost &amp; Found</span>
+  </a>
   <nav id="menu" aria-label="Main navigation">
     <?php foreach ($navigation_items as [$path, $label, $icon]): ?>
       <?php
